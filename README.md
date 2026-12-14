@@ -8,7 +8,9 @@ Mobile-first React 19 demo for Vietnam, Cambodia and Laos. Vietnam is the defaul
 
 [Open the authenticated test](https://saat-agent-messenger.kangsotheara.workers.dev/live#tools) · [Setup, security, testing and handoff](MESSENGER.md)
 
-The existing public demo remains local. The private test uses a separate origin, a single paired Messenger account and a single agent login. Meta app publication and real message acceptance tests are separate steps.
+In this build, open **Tools → Integrations → Facebook Messenger → Open private test**. The demo keeps simulated conversations in the browser. The link opens the authenticated [live inbox](https://saat-agent-messenger.kangsotheara.workers.dev/live#inbox) service on a separate origin. Only the paired test profile can create a live lead.
+
+On 15 December 2026 (Cambodia time), a real incoming text reached the inbox without a refresh, created one New lead and retained its unread count after reload. Outbound text and two-way voice still need live acceptance tests. The Meta app remains unpublished.
 
 ## Development
 

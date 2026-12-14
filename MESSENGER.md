@@ -60,10 +60,14 @@ For the Node/PostgreSQL alternative, build the Dockerfile, supply an encrypted r
 | SESSION_SECRET | Independent random 32+ character Node signing key. Worker derives a signing key from the login key with a separate HMAC context. |
 | TEST_PSID | Optional known Page-scoped tester ID. Omit for one-time pairing. Do not use a personal Facebook profile ID. |
 
+## Live test record
+
+On 15 December 2026 (Cambodia time), the administrator paired the test profile and sent a real inbound text through Messenger. The open agent inbox received it without manual refresh. The pipeline showed one New lead, and the same conversation and one unread message survived reload. This verifies A and part of E. Tests B, C and D, plus the remaining history and read-state checks in E, are pending. Keep the paired account in place when continuing these tests.
+
 ## Run the acceptance test
 
 1. Confirm the sending profile is an administrator, developer or accepted tester of the unpublished app. Sign in to the private site. Tools → Test connection must show the correct Page and a valid token. Check the Page row in Meta for messages, message_deliveries, message_reads and messaging_referrals.
-2. Use Pair my Messenger account. Send the generated pairing text from the authorized personal profile to Saat Industries within five minutes. Treat it as a temporary credential. Do not post it publicly. Confirm the test account is paired, then open Inbox.
+2. Skip this step if Tools already shows Paired. Otherwise use Pair my Messenger account. Send the generated pairing text from the authorized personal profile to Saat Industries within five minutes. Treat it as a temporary credential. Do not post it publicly. Confirm the test account is paired, then open Inbox.
 3. **A** Send “Hello SAAT” in Messenger. Confirm one unread conversation appears automatically, then open it.
 4. **B** Manually send “Hello, welcome to SAAT Industries. How can I help you?” in the agent thread. Verify actual receipt in Messenger.
 5. **C** Send a short Messenger voice clip. Play it in SAAT and test seek and speed.

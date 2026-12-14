@@ -31,7 +31,7 @@ for (const [k, local] of Object.entries({ VN: "vi", KH: "km", LA: "lo" })) {
     test("React screens render in " + k + " / " + lang, () => {
       run("market", { k, lang });
       const s = snapshot(), id = s.chats[0], won = s.rows.find((r) => r.order === "Confirmed"), task = s.rows.find((r) => r.tasks.length);
-      const screens = ["home", "notifications", "inbox", "inbox/" + id, "incoming", "incoming/" + id, "owners", "pipeline", "schedule", "task", "task/" + task.id + "/" + task.tasks[0].id, "task/" + won.id + "/install", "lead/" + id, "new", "edit/" + id, "contact/" + id, "survey/" + id, "quote", "quote/" + id, "receipt/" + won.id + "/0", "won/" + id, "lost/" + id, "owner", "owner/" + s.rows.find((r) => r.source === "SAAT Business").id, "request", "tools", "profile", "performance", "commission", "commission/1", "catalog", "guide/water", "roi", "learn", ...s.units.map((u) => "learn/" + u[0])];
+      const screens = ["home", "notifications", "inbox", "inbox/" + id, "incoming", "incoming/" + id, "owners", "pipeline", "schedule", "task", "task/" + task.id + "/" + task.tasks[0].id, "task/" + won.id + "/install", "lead/" + id, "new", "edit/" + id, "contact/" + id, "survey/" + id, "quote", "quote/" + id, "receipt/" + won.id + "/0", "won/" + id, "lost/" + id, "owner", "owner/" + s.rows.find((r) => r.source === "SAAT Business").id, "request", "tools", "integrations", "profile", "performance", "commission", "commission/1", "catalog", "guide/water", "roi", "learn", ...s.units.map((u) => "learn/" + u[0])];
       for (const screen of screens) {
         location.hash = screen;
         const html = renderToStaticMarkup(createElement(App));
@@ -51,3 +51,13 @@ for (const [k, local] of Object.entries({ VN: "vi", KH: "km", LA: "lo" })) {
     });
   }
 }
+
+test("Demo Tools links to the protected Messenger origin without carrying local data", () => {
+  location.hash = "tools";
+  assert.match(renderToStaticMarkup(createElement(App)), /href="#integrations"/);
+  location.hash = "integrations";
+  const html = renderToStaticMarkup(createElement(App));
+  assert.ok(html.includes('href="https://saat-agent-messenger.kangsotheara.workers.dev/live#tools"'));
+  assert.match(html, /rel="noopener noreferrer"/);
+  assert.doesNotMatch(html, /type="password"|\/api\/conversations|META_PAGE_ACCESS_TOKEN/);
+});

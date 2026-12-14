@@ -121,7 +121,7 @@ function Products() {
 }
 export function Tools() {
   const { s, page, id, t } = useAgent();
-  if (page === "integrations") return <><Header title="Facebook Messenger" back="tools" /><section className="card stack"><b>Demo mode</b><p>Simulated messages stay on this device. Only an authorized agent can open the separate live test inbox.</p><a className="btn" href="/live#tools">Open private test</a></section></>;
+  if (page === "integrations") return <><Header title="Facebook Messenger" back="tools" /><section className="card stack"><b>Demo mode</b><p>Simulated messages stay on this device. Only an authorized agent can open the separate live test inbox.</p><a className="btn" href="https://saat-agent-messenger.kangsotheara.workers.dev/live#tools" target="_blank" rel="noopener noreferrer">Open private test</a></section></>;
   if (page === "profile") return <Profile />;
   if (page === "performance" || page === "commission") return <Commission />;
   if (page === "learn" && id !== "guides") return <Learn />;
