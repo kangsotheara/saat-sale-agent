@@ -1,6 +1,6 @@
 # SAAT Sale Agent
 
-[Open SAAT Sale Agent](https://saat-sale-agent.kangsotheara.workers.dev/) · [Facebook Messenger sign-in](https://saat-sale-agent.kangsotheara.workers.dev/#integrations) · [Private inbox](https://saat-agent-messenger.kangsotheara.workers.dev/live#inbox)
+[Open SAAT Sale Agent on GitHub Pages](https://kangsotheara.github.io/saat-sale-agent/) · [Facebook Messenger sign-in](https://kangsotheara.github.io/saat-sale-agent/#integrations) · [Private inbox](https://saat-agent-messenger.kangsotheara.workers.dev/live#inbox)
 
 Mobile-first React 19 demo for Vietnam, Cambodia and Laos. Vietnam is the default for a new browser. The main interface consists of React components with hash routes and native browser controls.
 
@@ -8,11 +8,13 @@ Mobile-first React 19 demo for Vietnam, Cambodia and Laos. Vietnam is the defaul
 
 [Open the authenticated test](https://saat-agent-messenger.kangsotheara.workers.dev/live#tools) · [Setup, security, testing and handoff](MESSENGER.md)
 
-In this build, open **Tools → Integrations → Facebook Messenger → Open private test**. The demo keeps simulated conversations in the browser. The link opens the authenticated [live inbox](https://saat-agent-messenger.kangsotheara.workers.dev/live#inbox) service on a separate origin. Only the paired test profile can create a live lead.
+Open **Tools → Facebook Messenger → Open private test**. The demo keeps simulated conversations in the browser. The link opens the authenticated [live inbox](https://saat-agent-messenger.kangsotheara.workers.dev/live#inbox) service on a separate origin. Only the paired test profile can create a live lead.
 
 On 15 December 2026 (Cambodia time), a real incoming text reached the inbox without a refresh, created one New lead and retained its unread count after reload. The paired Messenger account received the agent's text and an eight-second playable audio attachment. Incoming Messenger voice still needs a live acceptance test. The Meta app remains unpublished.
 
-The [original demo](https://saat-sale-agent.kangsotheara.chatgpt.site/) is an earlier release. Browser-local sales records stay on the site where they were created. Use the Cloudflare release above for the Messenger link.
+The [Cloudflare demo](https://saat-sale-agent.kangsotheara.workers.dev/) also includes Messenger sign-in. The [original demo](https://saat-sale-agent.kangsotheara.chatgpt.site/) is an earlier release. Browser-local sales records stay on the site where they were created.
+
+GitHub Pages serves the root of the `gh-pages` branch over HTTPS. To publish an update, test and rebuild from `main`, then publish only the contents of `dist/` and an empty `.nojekyll` file to that branch. Changes to `main` alone do not update Pages. Keep credentials in the private service's runtime settings.
 
 ## Development
 
