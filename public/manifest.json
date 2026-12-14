@@ -1,0 +1,9 @@
+{
+  "name": "SAAT Sale Agent",
+  "short_name": "SAAT Agent",
+  "display": "standalone",
+  "start_url": "./",
+  "background_color": "#f4f7fc",
+  "theme_color": "#ffffff",
+  "icons": [{"src":"logo.png","type":"image/png","sizes":"256x256"}]
+}

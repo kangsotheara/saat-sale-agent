@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { build } from "esbuild";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { mkdirSync, rmSync } from "node:fs";
+const data = /* @__PURE__ */ new Map();
+globalThis.localStorage = { getItem: (key) => data.get(key) ?? null, setItem: (k, v) => data.set(k, v) };
+globalThis.location = new URL("https://example.org/");
+globalThis.history = { replaceState() {
+} };
+globalThis.window = globalThis;
+globalThis.document = { documentElement: {} };
+globalThis.addEventListener = () => {
+};
+const tmp = "build/test-" + process.pid + ".mjs";
+mkdirSync("build", { recursive: true });
+await build({
+  stdin: { contents: "export {App} from './src/App.jsx';export {run,snapshot} from './web/bridge.js'", resolveDir: process.cwd() },
+  bundle: true,
+  jsx: "automatic",
+  platform: "node",
+  format: "esm",
+  external: ["react", "react/*", "lucide-react"],
+  outfile: tmp
+});
+const { App, run, snapshot } = await import("../" + tmp);
+rmSync(tmp);
+for (const [k, local] of Object.entries({ VN: "vi", KH: "km", LA: "lo" })) {
+  for (const lang of [local, "en"]) {
+    test("React screens render in " + k + " / " + lang, () => {
+      run("market", { k, lang });
+      const s = snapshot(), id = s.chats[0], won = s.rows.find((r) => r.order === "Confirmed"), task = s.rows.find((r) => r.tasks.length);
+      const screens = ["home", "notifications", "inbox", "inbox/" + id, "incoming", "incoming/" + id, "owners", "pipeline", "schedule", "task", "task/" + task.id + "/" + task.tasks[0].id, "task/" + won.id + "/install", "lead/" + id, "new", "edit/" + id, "contact/" + id, "survey/" + id, "quote", "quote/" + id, "receipt/" + won.id + "/0", "won/" + id, "lost/" + id, "owner", "owner/" + s.rows.find((r) => r.source === "SAAT Business").id, "request", "tools", "profile", "performance", "commission", "commission/1", "catalog", "guide/water", "roi", "learn", ...s.units.map((u) => "learn/" + u[0])];
+      for (const screen of screens) {
+        location.hash = screen;
+        const html = renderToStaticMarkup(createElement(App));
+        assert.ok(html.includes("<main>"), screen);
+        assert.doesNotMatch(html, /undefined|NaN/, screen);
+        if (screen === "home") {
+          assert.ok(html.includes(s.m.first));
+          assert.match(html, /class="salesBanner"/);
+          assert.ok(html.includes(s.dict.weekly));
+          assert.ok(html.includes(s.dict.needs));
+          assert.match(html, /class="wave"/);
+          assert.match(html, /class="visit"/);
+          assert.match(html, /href="#learn"/);
+        }
+        if (screen === "inbox/" + id) assert.ok(html.includes(s.dict["v.record"]));
+      }
+    });
+  }
+}

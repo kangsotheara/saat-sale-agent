@@ -1,0 +1,19 @@
+{
+  "name": "saat-sale-agent",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node build.mjs --dev",
+    "build": "node build.mjs",
+    "test": "node --test sales.test.mjs test/*.mjs"
+  },
+  "dependencies": {
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "lucide-react": "1.31.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.0"
+  }
+}
