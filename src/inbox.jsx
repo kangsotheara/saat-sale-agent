@@ -115,6 +115,7 @@ function Composer({ incoming = false, channel, handle, customer }) {
   const current = useRef(true);
   const [file,pick]=useState(null), request=useRef(null)
   const locked=liveSend && Date.now()-r.lastInbound>=86340000
+  const sendLabel = liveSend ? "Send via Messenger" : t("send");
   const input = useRef();
   useEffect(() => () => {
     current.current = false;
@@ -224,7 +225,7 @@ function Composer({ incoming = false, channel, handle, customer }) {
    <button type="button" className="icon" aria-label={t("copy")} onClick={() => copy(text)}>
      <Copy size={18} />
    </button>
-   <button className="round" aria-label={t("send")} disabled={!!locked || recording || busy}><Send size={19} /></button>
+   <button className="round" aria-label={sendLabel} title={sendLabel} disabled={!!locked || recording || busy}><Send size={19} /></button>
  </>}</div></>;
   if (incoming) return <form onSubmit={submit}>{handle}{box}<Button type="submit" disabled={!!locked || recording || busy}>save</Button></form>;
   return <>
