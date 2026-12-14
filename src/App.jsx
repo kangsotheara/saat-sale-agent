@@ -5,12 +5,20 @@ import { snapshot, run, audio } from "../web/bridge";
 
 import { Inbox, Thread, Incoming, ChatRow } from "./inbox";
 import { Sales } from "./sales";
-import { PagesInbox, usePagesInbox, onPages, InboxChoice } from "./PagesInbox";
+import { PagesInbox } from "./PagesInbox";
+import { liveSite } from "../web/host";
 import { Tools } from "./tools";
 const readRoute = () => location.hash.slice(1).replace(/^\//, "") || "home";
 export function App() {
+  if (liveSite()) {
+    if (window.top !== window) return <a target="_blank" rel="noopener noreferrer" href="https://kangsotheara.github.io/saat-sale-agent/">Open SAAT Sale Agent</a>;
+    return <PagesInbox />;
+  }
+  return <Demo />;
+}
+
+function Demo() {
   const [s, set] = useState(snapshot), [path, setPath] = useState(readRoute), [toast, notify] = useState(""), timer = useRef();
-  const [useLive, switchMode] = usePagesInbox();
   const [page, id = "", part = ""] = path.split("/");
   const t = (key) => Object.hasOwn(s.dict, key) ? s.dict[key] : key;
   const name = (p) => t(s.names[p]);
@@ -71,8 +79,6 @@ export function App() {
   }, [path, s.k]);
   const active = ["home","inbox","pipeline","schedule","tools"].includes(page) ? page : ["owners", "incoming"].includes(page) ? "inbox" : ["lead", "edit", "new", "quote", "receipt", "contact", "survey", "won", "lost"].includes(page) ? "pipeline" : page === "task" ? "schedule" : "tools";
   const chat = page === "inbox" && r?.contacts;
-  const pagesInbox = path === "inbox" && onPages();
-  if (pagesInbox && useLive) return <PagesInbox close={() => switchMode(false)} />;
   const pageView = page === "home" ? <Home /> : page === "notifications" ? <Notifications /> : chat ? <Thread /> : ["inbox", "owners"].includes(page) ? <Inbox /> : page === "incoming" ? <Incoming /> : active === "tools" && !["owner", "request"].includes(page) ? <Tools /> : <Sales />;
   return <Context.Provider value={{ s, r, page, path, id, part, t, name, items, money, go, save, alert, copy, find, fresh, waiting, tasks, due }}>
    <div className={'app view-'+page+(chat?' chatApp':'')}>
@@ -80,7 +86,6 @@ export function App() {
     <div className="canvas">
       <TopBar chat={chat}/>
       <main key={path + s.k}>
-        {pagesInbox && <InboxChoice open={() => switchMode(true)} />}
         {pageView}
       </main>
     </div>

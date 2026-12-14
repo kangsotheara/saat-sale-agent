@@ -399,41 +399,58 @@ test("actual bundled LAME encoder produces MPEG frames from PCM", async () => {
   assert.equal(mp3[1] & 224, 224);
 });
 
-test("Only an agent can issue a one-use inbox grant, revoked with the agent session", async t => {
+const same = { "sec-fetch-site": "same-origin", cookie: "" };
+const inboxKey = { key: env.LIVE_KEY, embedded: true };
+
+test("Direct embedded sign-in requires the key and same-origin request inside the Worker", async t => {
   const f = await fixture(t);
-  const grant = "/api/inbox/grant", redeem = "/api/inbox/redeem";
-  const same = { "sec-fetch-site": "same-origin", cookie: "" };
-  assert.equal((await f.request(grant, {})).status, 401);
-  await f.verified();
-  await f.hook([message()]);
-  const { ticket } = await (await f.request(grant, {})).json();
-  assert.ok(ticket);
-  assert.ok(!JSON.stringify(await f.state()).includes(ticket));
-  assert.equal((await f.request(redeem, { ticket }, {...same,origin:"https://kangsotheara.github.io"})).status,403);
-  const pair = await Promise.all([1,2].map(()=> f.request(redeem,{ticket},same)));
-  assert.deepEqual(pair.map(r=>r.status).sort(), [200,401]);
-  const cookie = pair.find(r=>r.ok).headers.get("set-cookie");
-  assert.match(cookie,/^__Host-saat-inbox=.*HttpOnly; Secure; SameSite=None; Partitioned/);
-  const frame = { ...same, cookie:cookie.split(";")[0] };
-  assert.equal((await f.request(grant,{},frame)).status,401);
-  assert.equal((await f.request("/api/conversations",undefined,{...frame,"sec-fetch-site":"cross-site"})).status,401);
-  const rows = (await (await f.request("/api/conversations",undefined,frame)).json()).rows;
-  assert.equal(rows[0].messages[0].body,"Hello SAAT");
-  assert.equal((await f.request("/api/integrations/meta/connect",{},frame)).status,403);
-  await f.request("/api/logout", {});
-  assert.equal((await f.request("/api/conversations",undefined,frame)).status,401);
+  for (const [body, headers, code] of [
+    [{...inboxKey, key:"invalid"}, same, 401],
+    [inboxKey, {...same,origin:"https://kangsotheara.github.io"},403],
+    [inboxKey, {...same,"sec-fetch-site":"cross-site"},403],
+    [inboxKey, {...same,"x-saat-mode":"demo"},403],
+  ]) {
+    const response = await f.request("/api/login", body, headers);
+    assert.equal(response.status,code);
+    assert.equal(response.headers.get("set-cookie"),null);
+  }
+  assert.equal((await f.request("/api/conversations")).status,401);
   assert.equal(f.sent.length,0);
 });
 
-test("Expired and replaced sign-in grants cannot authorize a Pages session", async t => {
+test("Pages direct sign-in loads real history, rejects cross-site use and signs out", async t => {
   const f = await fixture(t);
+  await f.verified();
+  await f.hook([message()]);
+  const res = await f.request("/api/login",inboxKey,same);
+  assert.equal(res.status,200);
+  assert.deepEqual(await res.json(), {ok:true});
+  const cookie = res.headers.get("set-cookie");
+  assert.match(cookie,/^__Host-saat-inbox=.*HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=28800$/);
+  const frame = {...same,cookie:cookie.split(";")[0]};
+  const list = headers => f.request("/api/conversations",undefined,headers);
+  assert.equal((await list({...frame,"sec-fetch-site":"cross-site"})).status,401);
+  assert.equal((await list({...frame,cookie:frame.cookie+"x"})).status,401);
+  assert.equal((await list({...frame,cookie:frame.cookie.replace("-inbox=","=")})).status,401);
+  assert.equal((await list({})).status,401);
+  const rows = (await (await list(frame)).json()).rows;
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].messages[0].body,"Hello SAAT");
+  assert.equal((await f.request("/api/integrations/meta/connect",{},frame)).status,403);
+  assert.equal((await f.request("/api/integrations/meta/pair",{},frame)).status,403);
+  await f.restart();
+  assert.equal((await list(frame)).status,200);
+  const logout = await f.request("/api/logout", {},frame);
+  assert.match(logout.headers.get("set-cookie"),/^__Host-saat-inbox=.*Max-Age=0$/);
+  assert.equal((await list(frame)).status,401);
+  assert.equal(f.sent.length,0);
+});
+
+test("A replacement login revokes the previous Pages session and retired approval flow", async t => {
+  const f = await fixture(t);
+  const res = await f.request("/api/login",inboxKey,same);
+  const frame = {...same,cookie:res.headers.get("set-cookie").split(";")[0]};
   await f.login();
-  const grant = async () => (await f.request("/api/inbox/grant",{})).json();
-  const redeem = body => f.request("/api/inbox/redeem",body,{cookie:"","sec-fetch-site":"same-origin"});
-  const first = await grant();
-  await f.update(s => { s.inboxGrant.until = 1; });
-  assert.equal((await redeem(first)).status,401);
-  const second = await grant();
-  await f.login();
-  assert.equal((await redeem(second)).status,401);
+  assert.equal((await f.request("/api/conversations",undefined,frame)).status,401);
+  for(const p of ["grant","redeem"]) assert.equal((await f.request("/api/inbox/"+p,{})).status,404);
 });

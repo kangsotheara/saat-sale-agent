@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Inbox, Thread, ChannelIcon } from "./inbox";
 import { Sales } from "./sales";
 import { Button, Context, Fact, Section, Field, Row } from "./ui";
-import { LogOut, RefreshCw, LockKeyhole, MessagesSquare } from "lucide-react";
+import { LogOut, RefreshCw, LockKeyhole, MessagesSquare, ArrowRight } from "lucide-react";
 import { audio } from "../web/bridge";
 import * as M from "../web/model";
 import { dictionary } from "../web/local";
@@ -198,10 +198,9 @@ export function Connection({ status, update, alert }) {
   );
 }
 const pagesOrigin = "https://kangsotheara.github.io";
-const returnToDemo = () => window.parent.postMessage("saat:demo", pagesOrigin);
 
 export function Live({ embedded = false }) {
-  const popup = useRef(null);
+  const [checking, setChecking] = useState(true);
   const [status, update] = useState(null),
     [rows, setRows] = useState([]),
     [path, navigate] = useState(route),
@@ -210,17 +209,11 @@ export function Live({ embedded = false }) {
     [lang, language] = useState("en");
   const epoch = useRef(0),
     [page, id = "", part = ""] = path.split("/");
-  const approving = !embedded && page === "approve-inbox";
-  const signed = !!status && !approving;
+  const signed = !!status;
   const go = (where) => (location.hash = where);
   const [busy, wait] = useState(false);
   async function load() {
     const n = ++epoch.current;
-    if (!embedded && route() === "approve-inbox") {
-      const info = await api(statusPath + "status");
-      if (epoch.current === n) update(info);
-      return;
-    }
     const [info, list] = await Promise.all([
       api(statusPath + "status"),
       api("/api/conversations"),
@@ -249,37 +242,7 @@ export function Live({ embedded = false }) {
   useEffect(() => {
     if (!embedded) return;
     window.parent.postMessage("saat:ready", pagesOrigin);
-    async function redeem(event) {
-      if (!popup.current || event.origin !== location.origin ||
-          event.source !== popup.current || event.data?.type !== "saat:approved") return;
-      popup.current = null;
-      alert("");
-      wait(true);
-      try {
-        await api("/api/inbox/redeem", { ticket: event.data.ticket });
-        await load();
-      } catch {
-        alert("Unable to start the private session. Retry or use the separate inbox.");
-      } finally {
-        wait(false);
-      }
-    }
-    window.addEventListener("message", redeem);
-    return () => window.removeEventListener("message", redeem);
   }, [embedded]);
-  async function approve() {
-    if (!window.opener || window.opener.closed) return alert("Reopen from the GitHub Pages inbox.");
-    wait(true);
-    try {
-      const { ticket } = await api("/api/inbox/grant", {});
-      window.opener.postMessage({ type: "saat:approved", ticket }, location.origin);
-      window.close();
-    } catch (e) {
-      alert(e.message);
-    } finally {
-      wait(false);
-    }
-  }
   useEffect(() => {
     const reset = () => {
       epoch.current++;
@@ -299,13 +262,12 @@ export function Live({ embedded = false }) {
     window.addEventListener("signed-out", reset);
     window.addEventListener("hashchange", change);
     window.addEventListener("pageshow", restore);
-    document.addEventListener("visibilitychange", refresh);
-    refresh();
+    refresh().finally(() => setChecking(false));
     return () => {
       window.removeEventListener("signed-out", reset);
       window.removeEventListener("hashchange", change);
       window.removeEventListener("pageshow", restore);
-      document.removeEventListener("visibilitychange", refresh);
+
     };
   }, []);
   useEffect(() => {
@@ -317,9 +279,11 @@ export function Live({ embedded = false }) {
       setOnline(false);
       refresh();
     };
+    document.addEventListener("visibilitychange", refresh);
     const timer = setInterval(refresh, 45000);
     return () => {
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
       stream.close();
     };
   }, [signed]);
@@ -327,13 +291,21 @@ export function Live({ embedded = false }) {
     e.preventDefault();
     wait(true);
     alert("");
+    const form = e.currentTarget;
+    let accepted = false;
     try {
       await api("/api/login", {
-        key: new FormData(e.currentTarget).get("key"),
+        key: new FormData(form).get("key"),
+        embedded,
       });
+      accepted = true;
+      form.reset();
       await load();
+      alert("");
     } catch (e) {
-      alert(e.message);
+      alert(accepted && embedded && e.message.startsWith("Sign in to")
+        ? "This browser blocked the session. Open the secure inbox below."
+        : e.message);
     } finally {
       wait(false);
     }
@@ -348,63 +320,39 @@ export function Live({ embedded = false }) {
       {error} ×
     </button>
   );
-  if ((embedded && !status) || (approving && status)) {
-    return <div className="app privateApp">
-      <main className="liveLogin">
-        <img src="/logo.png" alt="SAAT" />
-        <h1>Live Messenger</h1>
-        <div className="card stack">
-          <div className="inline"><LockKeyhole size={19}/><b>Saat Industries</b></div>
-          {approving ? <>
-            <p>Open your paired test inbox inside kangsotheara.github.io/saat-sale-agent on this browser? You can read messages and send replies until your current session expires.</p>
-            <button type="button" className="btn" disabled={busy} onClick={approve}>Allow live inbox</button>
-            <button type="button" className="btn soft" onClick={() => window.close()}>Cancel</button>
-          </> : <>
-            <p>Sign in through SAAT to read and reply here. Only your paired Messenger account is connected.</p>
-            <button type="button" className="btn" disabled={busy} onClick={() => {
-              alert("");
-              popup.current = window.open("/live#approve-inbox", "_blank", "popup,width=500,height=720");
-              if (!popup.current) alert("Allow pop-ups to sign in or open the inbox separately.");
-            }}>{busy ? "Connecting…" : "Continue with SAAT"}</button>
-            <a href="/live#inbox" target="_blank" rel="noopener noreferrer">Open private inbox separately ↗</a>
-            <button type="button" className="btn soft" onClick={returnToDemo}>Back to demo</button>
-          </>}
-          {error && !error.includes("Sign in to") && warning}
-        </div>
-      </main>
-    </div>;
-  }
-  if (!status)
+  if (!status) {
     return (
       <div className="app privateApp">
         <main className="liveLogin">
-          <img src="/logo.png" alt="SAAT" />
-          <h1>Sale Agent</h1>
-          <form className="card stack" onSubmit={login}>
-            <div className="inline">
-              <LockKeyhole size={19} />
-              <b>Private Messenger test</b>
-            </div>
-            <label>
-              Agent sign-in key
-              <input
-                required
-                name="key"
-                type="password"
-                autoComplete="current-password"
-              />
-            </label>
-            <button className="btn" disabled={busy}>
-              Sign in
-            </button>
-            {error && !error.includes("Sign in to") && warning}
-          </form>
-          <a href="https://saat-sale-agent.kangsotheara.chatgpt.site/">
-            Open public demo ↗
-          </a>
+          <div className="loginBrand">
+            <img src="/logo.png" alt="SAAT" />
+            <h1>Sale Agent</h1>
+          </div>
+          {checking ? <p role="status">Checking your session…</p> : (
+            <form className="card stack" onSubmit={login}>
+              <div className="pageIdentity">
+                <ChannelIcon channel="Messenger" />
+                <div><h2>Saat Industries</h2><small>Facebook Messenger</small></div>
+              </div>
+              <label>
+                Agent sign-in key
+                <input required name="key" type="password" placeholder="Enter your key"
+                  autoComplete="current-password" autoCapitalize="none" spellCheck={false} />
+              </label>
+              {error && !error.startsWith("Sign in to") &&
+                <p role="alert" className="red">{error}</p>}
+              <button className="btn" disabled={busy} type="submit">
+                {busy ? "Signing in…" : "Sign in"} <ArrowRight size={18} />
+              </button>
+              <small className="loginNote"><LockKeyhole size={14} />Private access · Paired test account only</small>
+            </form>
+          )}
+          {embedded && error && !error.startsWith("Sign in to") &&
+            <a href="/live#inbox" target="_blank" rel="noopener noreferrer">Open secure inbox separately ↗</a>}
         </main>
       </div>
     );
+  }
   const k = status.market,
     m = { ...M.markets[k], agent: status.agent },
     index = { en: 0, vi: 1, km: 2, lo: 3 }[lang];
@@ -551,10 +499,8 @@ export function Live({ embedded = false }) {
               onClick={async () => {
                 try {
                   await api("/api/logout", {});
-                  if (embedded) {
-                    window.dispatchEvent(new Event("signed-out"));
-                    returnToDemo();
-                  } else location.replace("/live");
+                  window.dispatchEvent(new Event("signed-out"));
+                  location.replace(location.pathname + "#inbox");
                 } catch (e) {
                   alert(e.message);
                 }
@@ -582,16 +528,17 @@ export function Live({ embedded = false }) {
           {warning}
           <main key={path + lang}>
             {page === "tools" ? (
-              <>
-                {embedded && <button className="btn soft" onClick={returnToDemo}>Switch to demo</button>}
-                <Connection {...{ status, update, alert }} />
-              </>
+              <Connection {...{ status, update, alert }} />
             ) : chat ? (
               <Thread />
             ) : sales ? (
               <Sales />
             ) : (
               <>
+                <div className="pageIdentity">
+                  <ChannelIcon channel="Messenger" />
+                  <div><h1>{status.name || "Saat Industries"}</h1><small>Facebook Messenger</small></div>
+                </div>
                 {!rows.length && (
                   <Row
                     icon={MessagesSquare}

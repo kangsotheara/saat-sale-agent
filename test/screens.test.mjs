@@ -75,23 +75,37 @@ test("Demo Tools links to the protected Messenger origin without carrying local 
   assert.doesNotMatch(html, /type="password"|\/api\/conversations|META_PAGE_ACCESS_TOKEN/);
 });
 
-test("GitHub Pages inbox defaults to demo and isolates the live view", () => {
-  const before = globalThis.location;
-  globalThis.location = new URL("https://kangsotheara.github.io/saat-sale-agent/#inbox");
+test("GitHub Pages always opens the live workspace without sample leads or a mode switch", () => {
+  const before = globalThis.location, frame = globalThis.top;
   globalThis.top = window;
   try {
-    const demo = renderToStaticMarkup(createElement(App));
-    assert.match(demo,/Live Messenger/);
-    assert.doesNotMatch(demo,/<iframe/);
-    localStorage.setItem("saat-sale-agent.prefer-private-inbox", "yes");
-    const live = renderToStaticMarkup(createElement(App));
-    assert.match(live,/iframe title="SAAT private Messenger inbox"/);
-    assert.match(live,/https:\/\/saat-agent-messenger.kangsotheara.workers.dev\/inbox-frame#inbox/);
-    assert.doesNotMatch(live,/type="password"|class="conversation"|api\/conversations/);
-    location.hash = "home";
-    assert.doesNotMatch(renderToStaticMarkup(createElement(App)), /<iframe/);
+    for (const [hash, tab] of [
+      ["", "inbox"], ["#inbox","inbox"], ["#inbox/simulated","inbox"],
+      ["#home","inbox"], ["#integrations","tools"], ["#pipeline","pipeline"],
+      ["#schedule","schedule"], ["#tools","tools"],
+    ]) {
+      globalThis.location = new URL("https://kangsotheara.github.io/saat-sale-agent/" + hash);
+      const live = renderToStaticMarkup(createElement(App));
+      assert.match(live,/iframe title="SAAT private Messenger inbox"/);
+      assert.ok(live.includes("https://saat-agent-messenger.kangsotheara.workers.dev/inbox-frame#" + tab + '"'));
+      assert.doesNotMatch(live,/type="password"|class="conversation"|api\/conversations|simulated|Live Messenger|demo/i);
+    }
+    globalThis.top = {};
+    assert.doesNotMatch(renderToStaticMarkup(createElement(App)), /iframe|class="conversation"/);
   } finally {
-    data.delete("saat-sale-agent.prefer-private-inbox");
     globalThis.location = before;
+    globalThis.top = frame;
+  }
+});
+
+test("Cold start on Pages does not touch local demo storage", async () => {
+  const before = globalThis.location, storage = globalThis.localStorage;
+  try {
+    globalThis.location = new URL("https://kangsotheara.github.io/saat-sale-agent/");
+    globalThis.localStorage = new Proxy({}, {get() { assert.fail("unexpected access to demo storage"); }});
+    await import("../web/bridge.js?pages-test");
+  } finally {
+    globalThis.location = before;
+    globalThis.localStorage = storage;
   }
 });

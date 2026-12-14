@@ -78,14 +78,16 @@ export function api(
     );
   }
   async function session(req: Request, primaryOnly = false) {
-    const raw = readCookie(req, cookie);
-    if (!raw && !primaryOnly && req.headers.get("sec-fetch-site") === "same-origin") {
-      const token = readCookie(req, frameCookie);
-      if (!token) return false;
+    const primary = readCookie(req, cookie);
+    const framed = !primary && !primaryOnly && req.headers.get("sec-fetch-site") === "same-origin";
+    const raw = framed ? readCookie(req, frameCookie) : primary;
+    if (!raw) return false;
+    // Honor an already-approved legacy browser only until its original expiry.
+    if (framed && !raw.includes(".")) {
       const { state } = await db.read();
       const active = state.inboxSession;
       return !!(state.session && active && active.expires > Date.now() &&
-        equal(active.hash, await digest(token)));
+        equal(active.hash, await digest(raw)));
     }
     const [id, expires, mac] = raw.split(".");
     return !!(
@@ -95,7 +97,7 @@ export function api(
         mac,
         await sign(
           env.SESSION_SECRET,
-          bytes([env.LIVE_AGENT, id, expires].join(".")),
+          bytes([framed ? "frame:" + env.LIVE_AGENT : env.LIVE_AGENT, id, expires].join(".")),
         ),
       ) &&
       equal(await digest(id), (await db.read()).state.session || "")
@@ -459,11 +461,13 @@ export function api(
         401,
         "Invalid sign-in",
       );
+      const framed = body.embedded === true;
+      if (framed) requireThat(req.headers.get("sec-fetch-site") === "same-origin", 403);
       const id = nonce(),
         expires = Date.now() + 8 * 3600000,
         mac = await sign(
           env.SESSION_SECRET,
-          bytes([env.LIVE_AGENT, id, expires].join(".")),
+          bytes([framed ? "frame:" + env.LIVE_AGENT : env.LIVE_AGENT, id, expires].join(".")),
         );
       const hash = await digest(id);
       await db.update((s) => {
@@ -474,43 +478,12 @@ export function api(
       const res = json({ ok: true });
       res.headers.set(
         "Set-Cookie",
-        cookie +
-          "=" +
-          [id, expires, mac].join(".") +
-          "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800",
+        (framed ? frameCookie : cookie) + "=" + [id, expires, mac].join(".") +
+          (framed ? framePolicy : "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=") + "28800",
       );
       return res;
     }
-    // Only the first-party sign-in window may authorize the isolated Pages inbox.
-    if (method === "POST" && p === "/api/inbox/grant") {
-      requireThat(await session(req, true), 401);
-      const [id, expiry] = readCookie(req, cookie).split(".");
-      const ticket = nonce(), hash = await digest(ticket), issuer = await digest(id);
-      await db.update((s) => {
-        requireThat(s.session === issuer, 401);
-        s.inboxGrant = { hash, until: Date.now() + 60000, expires: Number(expiry) };
-      });
-      return json({ ticket });
-    }
-    if (method === "POST" && p === "/api/inbox/redeem") {
-      requireThat(req.headers.get("sec-fetch-site") === "same-origin", 403);
-      const ticket = (await input(req))?.ticket;
-      requireThat(typeof ticket === "string" && /^[a-f0-9]{32}$/.test(ticket), 401);
-      const proof = await digest(ticket), token = nonce(), hash = await digest(token);
-      const expires = await db.update((s) => {
-        const grant = s.inboxGrant;
-        requireThat(s.session && grant && grant.until > Date.now() &&
-          grant.expires > Date.now() && equal(grant.hash, proof), 401);
-        delete s.inboxGrant;
-        s.inboxSession = { hash, expires: grant.expires };
-        return grant.expires;
-      });
-      const res = json({ ok: true });
-      res.headers.set("Set-Cookie", frameCookie + "=" + token + framePolicy +
-        Math.floor((expires - Date.now()) / 1000));
-      return res;
-    }
-    requireThat(await session(req), 401, "Sign in to the private test");
+    requireThat(await session(req), 401, "Sign in to SAAT Sale Agent");
     if (method === "POST" && p === "/api/logout") {
       await db.update((s) => {
         delete s.session;

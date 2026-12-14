@@ -1,3 +1,4 @@
+import { liveSite } from "./host.js";
 import * as M from "./model.js";
 import * as S from "./sales.js";
 import { course, storageKey, units, progress, answer } from "./course.js";
@@ -9,7 +10,7 @@ import { voiceOf, analyze, persistClip, startRecorder, audioDB, removeClip, clea
 import { initialLocale, languageForMarket, countryName, localeName } from "./locale.js";
 const prefix = "saat-sales-1-";
 const readLang = (k2) => localStorage.getItem(prefix + "lang-" + k2);
-const privateMode = ["/live", "/inbox-frame"].includes(location.pathname);
+const privateMode = liveSite() || ["/live", "/inbox-frame"].includes(location.pathname);
 const initial = privateMode ? null : initialLocale(new URL(location.href).searchParams, localStorage.getItem(prefix + "market-v2"), readLang);
 let k, lang, db, record;
 const save = () => localStorage.setItem(prefix + k, JSON.stringify(db));

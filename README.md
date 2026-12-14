@@ -2,17 +2,17 @@
 
 [Open SAAT Sale Agent on GitHub Pages](https://kangsotheara.github.io/saat-sale-agent/) · [Messenger inbox](https://kangsotheara.github.io/saat-sale-agent/#inbox) · [Private inbox](https://saat-agent-messenger.kangsotheara.workers.dev/live#inbox)
 
-Mobile-first React 19 demo for Vietnam, Cambodia and Laos. Vietnam is the default for a new browser. The main interface consists of React components with hash routes and native browser controls.
+SAAT Sale Agent is a mobile-first React 19 workspace for the paired Saat Industries Messenger account. The GitHub Pages homepage opens the authenticated inbox directly. The separate sales demo supports Vietnam, Cambodia and Laos.
 
-## Private Facebook Messenger test
+## Sign in to Messenger
 
-[Open the authenticated test](https://saat-agent-messenger.kangsotheara.workers.dev/live#tools) · [Setup, security, testing and handoff](MESSENGER.md)
+Enter the agent sign-in key on the [homepage](https://kangsotheara.github.io/saat-sale-agent/) and select **Sign in**. A valid session opens the live inbox automatically. Only the paired account can create a lead. Messages go out only when the agent sends them. Sign out before leaving a shared device. If the browser blocks partitioned cookies, use the [standalone inbox](https://saat-agent-messenger.kangsotheara.workers.dev/live#inbox).
 
-On GitHub Pages open **Inbox → Live Messenger → Continue with SAAT**. Sign in at the private Worker and select **Allow live inbox**. The conversation opens inside the GitHub Pages inbox. Use **Sign out** to revoke access. If your browser blocks popups or partitioned cookies, use **Tools → Facebook Messenger → Open private test**. The demo keeps simulated conversations in the browser. The link opens the authenticated [live inbox](https://saat-agent-messenger.kangsotheara.workers.dev/live#inbox) service on a separate origin. Only the paired test profile can create a live lead.
+[Setup, security, testing and handoff](MESSENGER.md)
 
 On 15 December 2026 (Cambodia time), a real incoming text reached the inbox without a refresh, created one New lead and retained its unread count after reload. The paired Messenger account received the agent's text and an eight-second playable audio attachment. Incoming Messenger voice still needs a live acceptance test. The Meta app remains unpublished.
 
-The [Cloudflare demo](https://saat-sale-agent.kangsotheara.workers.dev/) also includes Messenger sign-in. The [original demo](https://saat-sale-agent.kangsotheara.chatgpt.site/) is an earlier release. Browser-local sales records stay on the site where they were created.
+Use the [separate demo](https://saat-sale-agent.kangsotheara.workers.dev/) for simulated leads and conversations. The [original demo](https://saat-sale-agent.kangsotheara.chatgpt.site/) is an earlier release. Browser-local sales records stay on the site where they were created.
 
 GitHub Pages serves the root of the `gh-pages` branch over HTTPS. To publish an update, test and rebuild from `main`, then publish only the contents of `dist/` and an empty `.nojekyll` file to that branch. Changes to `main` alone do not update Pages. Keep credentials in the private service's runtime settings.
 
@@ -40,7 +40,7 @@ The development server prints its local address. It watches the component bundle
 
 ## Demo checks
 
-Start at `/?market=VN&lang=vi`, `/?market=KH&lang=km`, or `/?market=LA&lang=lo`. Use `lang=en` for English. Select the market badge to change preferences. Play a voice message from Home or switch to owner requests. Open `#inbox` and choose a voice conversation to try playback and an English sample reply. From the customer record, save a quote and confirm a demo order. Check `#commission` to see the updated pending statement. Try a lesson in `#learn`, reload and confirm that progress persists. Each market stores its own leads, tasks and lessons.
+On the separate demo or local development server, start at `/?market=VN&lang=vi`, `/?market=KH&lang=km`, or `/?market=LA&lang=lo`. Use `lang=en` for English. Select the market badge to change preferences. Play a voice message from Home or switch to owner requests. Open `#inbox` and choose a voice conversation to try playback and an English sample reply. From the customer record, save a quote and confirm a demo order. Check `#commission` to see the updated pending statement. Try a lesson in `#learn`, reload and confirm that progress persists. Each market stores its own leads, tasks and lessons.
 
 The SAAT Business demo source branch at https://github.com/kangsotheara/saat-business-demo/tree/source provided the agent profiles, product catalog copy and artwork. Its personal agent model and staff consultation contracts informed this prototype. The owner preview is independent of the deployed Business demo. The demo simulates one agent in each market. It matches sample contacts by phone only within a country. Assignment waits four seconds on first consultation. Repeat requests from the same owner go to their agent. Review is idempotent. Closed consultations leave the active inbox. Private sales notes stay out of the owner preview.
 

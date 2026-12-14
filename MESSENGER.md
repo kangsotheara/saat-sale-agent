@@ -16,17 +16,16 @@ Messages are manual RESPONSE sends with a conservative 24-hour cutoff and one mi
 
 ## GitHub Pages inbox
 
-[Inbox](https://kangsotheara.github.io/saat-sale-agent/#inbox) starts in demo mode. Choosing Live Messenger opens a cross-origin frame served by the private Worker. Pages stores only a mode preference for this feature. The frame checks the referring project path and direct parent. Only the frame document allows the Pages origin as its ancestor. Other documents retain their framing restrictions. No customer data, cookies or approval tickets are passed to the public app.
+The [homepage](https://kangsotheara.github.io/saat-sale-agent/) and [Inbox](https://kangsotheara.github.io/saat-sale-agent/#inbox) load the live workspace immediately. Signed-out browsers see a sign-in form. Pages skips the demo store and shows no sample customers. The frame checks the referring project path and direct parent. Only the frame document allows the Pages origin as its ancestor.
 
-The sign-in popup uses the first-party session on the Worker. Agent approval issues a single-use ticket, valid for up to 60 seconds. The popup sends it directly to its Worker-origin opener, which checks the sender window and origin. Redemption sets a separate Secure, HttpOnly, partitioned inbox cookie. Its expiry cannot exceed the original session. Replacing the primary session or signing out revokes embedded access. Reconnect and pairing require the primary session. Browsers blocking popups or partitioned cookies can use the standalone inbox. A mode switch alone does not sign out.
+The private Worker serves the form and validates the key using its own same-origin login endpoint. The outer page receives a ready signal only. The eight-hour session uses a signed Secure, HttpOnly cookie scoped to the Worker. Embedded sessions require a partitioned cookie and same-origin requests. Standalone sessions use SameSite=Strict. The signatures are specific to each mode. Signing in again replaces the previous session. Sign-out revokes server access. Reconnect and pairing require a standalone session. Use the [standalone site](https://saat-agent-messenger.kangsotheara.workers.dev/live) if the browser blocks partitioned cookies.
 
 ## API
 
 | Method and path | Purpose |
 | --- | --- |
 | GET, POST /webhooks/meta | Verify challenge and receive signed events |
-| POST /api/login, /api/logout | One active 8-hour Secure, HttpOnly, SameSite=Strict session |
-| POST /api/inbox/grant, /api/inbox/redeem | Authorize the embedded inbox and consume a one-use approval |
+| POST /api/login, /api/logout | One active eight-hour session, standalone or embedded |
 | GET /api/events | Authenticated event stream |
 | GET /api/conversations | Lead, unread count and latest message |
 | GET /api/conversations/:id/messages | Chronological history |
