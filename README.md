@@ -4,6 +4,12 @@
 
 Mobile-first React 19 demo for Vietnam, Cambodia and Laos. Vietnam is the default for a new browser. The main interface consists of React components with hash routes and native browser controls.
 
+## Private Facebook Messenger test
+
+[Open the authenticated test](https://saat-agent-messenger.kangsotheara.workers.dev/live#tools) · [Setup, security, testing and handoff](MESSENGER.md)
+
+The existing public demo remains local. The private test uses a separate origin, a single paired Messenger account and a single agent login. Meta app publication and real message acceptance tests are separate steps.
+
 ## Development
 
 Use Node 24 and npm. From the project root run the following commands.
@@ -32,7 +38,7 @@ Start at `/?market=VN&lang=vi`, `/?market=KH&lang=km`, or `/?market=LA&lang=lo`.
 
 The SAAT Business demo source branch at https://github.com/kangsotheara/saat-business-demo/tree/source provided the agent profiles, product catalog copy and artwork. Its personal agent model and staff consultation contracts informed this prototype. The owner preview is independent of the deployed Business demo. The demo simulates one agent in each market. It matches sample contacts by phone only within a country. Assignment waits four seconds on first consultation. Repeat requests from the same owner go to their agent. Review is idempotent. Closed consultations leave the active inbox. Private sales notes stay out of the owner preview.
 
-Additional proposed functions include lead tracking, scheduling, a site survey, quotes, orders, installations, and illustrative performance estimates. Equipment prices and commission settings are samples. There are no bank, messaging, staff identity, dispatch or production API integrations. The profile reset clears only the current market. Use fictitious details.
+Additional proposed functions include lead tracking, scheduling, a site survey, quotes, orders, installations, and illustrative performance estimates. Equipment prices and commission settings are samples. The public demo has no bank, live messaging, staff identity, dispatch or production API integrations. The profile reset clears only the current market. Use fictitious details.
 
 Production requires authenticated staff and owner identities, server-enforced active assignments, market isolation, server-side idempotency, durable audit history, approved price and commission policies and a verified order service. See the source repository's API_INTEGRATION.md and PRODUCTION_HANDOFF.md for owner and staff consultation requirements.
 
