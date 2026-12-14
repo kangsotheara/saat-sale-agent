@@ -10,14 +10,12 @@ import { liveSite } from "../web/host";
 import { Tools } from "./tools";
 const readRoute = () => location.hash.slice(1).replace(/^\//, "") || "home";
 export function App() {
-  if (liveSite()) {
-    if (window.top !== window) return <a target="_blank" rel="noopener noreferrer" href="https://kangsotheara.github.io/saat-sale-agent/">Open SAAT Sale Agent</a>;
-    return <PagesInbox />;
-  }
-  return <Demo />;
+  if (liveSite() && window.top !== window)
+    return <a target="_blank" rel="noopener noreferrer" href="https://kangsotheara.github.io/saat-sale-agent/">Open SAAT Sale Agent</a>;
+  return <Workspace messenger={liveSite()} />;
 }
 
-function Demo() {
+function Workspace({ messenger }) {
   const [s, set] = useState(snapshot), [path, setPath] = useState(readRoute), [toast, notify] = useState(""), timer = useRef();
   const [page, id = "", part = ""] = path.split("/");
   const t = (key) => Object.hasOwn(s.dict, key) ? s.dict[key] : key;
@@ -54,7 +52,7 @@ function Demo() {
     }
   };
   const find = (key) => s.rows.find((r2) => r2.id === key), r = find(id);
-  const fresh = s.rows.filter((x) => x.agent && x.stage === "New"), waiting = s.chats.map(find).filter((x) => x.waiting);
+  const fresh = s.rows.filter((x) => x.agent && x.stage === "New"), waiting = messenger ? [] : s.chats.map(find).filter((x) => x.waiting);
   const tasks = s.rows.flatMap((lead) => lead.tasks.filter((a) => !a.cancelled).map((a) => ({ ...a, lead }))).sort((a, b) => a.when.localeCompare(b.when));
   const due = tasks.filter((a) => !a.done && a.when.slice(0, 10) <= s.day);
   useEffect(() => {
@@ -78,10 +76,14 @@ function Demo() {
     };
   }, [path, s.k]);
   const active = ["home","inbox","pipeline","schedule","tools"].includes(page) ? page : ["owners", "incoming"].includes(page) ? "inbox" : ["lead", "edit", "new", "quote", "receipt", "contact", "survey", "won", "lost"].includes(page) ? "pipeline" : page === "task" ? "schedule" : "tools";
-  const chat = page === "inbox" && r?.contacts;
-  const pageView = page === "home" ? <Home /> : page === "notifications" ? <Notifications /> : chat ? <Thread /> : ["inbox", "owners"].includes(page) ? <Inbox /> : page === "incoming" ? <Incoming /> : active === "tools" && !["owner", "request"].includes(page) ? <Tools /> : <Sales />;
-  return <Context.Provider value={{ s, r, page, path, id, part, t, name, items, money, go, save, alert, copy, find, fresh, waiting, tasks, due }}>
-   <div className={'app view-'+page+(chat?' chatApp':'')}>
+  const privateView = !messenger ? null
+    : page === "integrations" ? "tools"
+    : path === "inbox/latest" ? "latest"
+    : page === "inbox" || page === "incoming" ? "inbox" : null;
+  const chat = !messenger && page === "inbox" && r?.contacts;
+  const pageView = privateView ? <PagesInbox view={privateView} /> : page === "home" ? <Home /> : page === "notifications" ? <Notifications /> : chat ? <Thread /> : ["inbox", "owners"].includes(page) ? <Inbox /> : page === "incoming" ? <Incoming /> : active === "tools" && !["owner", "request"].includes(page) ? <Tools /> : <Sales />;
+  return <Context.Provider value={{ s, r, messenger, page, path, id, part, t, name, items, money, go, save, alert, copy, find, fresh, waiting, tasks, due }}>
+   <div className={'app view-'+page+(privateView?' withMessenger':'')+(chat?' chatApp':'')}>
     <Nav active={active} chat={chat}/>
     <div className="canvas">
       <TopBar chat={chat}/>

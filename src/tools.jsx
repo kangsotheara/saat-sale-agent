@@ -3,14 +3,14 @@ import { Wallet, Boxes, Calculator, FileText, ChartNoAxesCombined, Store, Settin
 import { useAgent, Section, Header, Row, Fact, Field, Hero, Button, Art, Avatar, Lead, Tabs, date } from "./ui";
 import { run } from "../web/bridge";
 function Profile() {
-  const { s, t, save } = useAgent();
+  const { s, t, save, messenger } = useAgent();
   return <><Header title="Agent profile" /><Row mark={<Avatar />} title={s.m.agent} sub={s.countries[s.k] + " · " + s.m.city} />
  <Section title="Demo country" /><Tabs list={["VN", "KH", "LA"]} display={(k) => s.countries[k]} value={s.k} onChange={(k) => save("market", { k })} />
  <Section title="Language" /><Tabs list={[s.native, "en"]} display={(l) => l === "en" ? "English" : s.m.lang} value={s.lang} onChange={(lang) => save("market", { k: s.k, lang })} />
  <div className="card stack">
    <Fact label="Currency">{s.m.currency}</Fact>
    <Fact label="Contact channels">{s.channels.join(" · ")}</Fact>
-   <small>{t("Each country has a separate sample inbox, pipeline and schedule.")}</small>
+   <small>{messenger ? "Market settings apply to demo sales data. Messenger stays connected to Saat Industries." : t("Each country has a separate sample inbox, pipeline and schedule.")}</small>
  </div>
  <Button to="home">Home</Button><Button to="owner" kind="soft">Owner preview</Button><small>{t("Use fictional details. This demo saves data in this browser only.")}</small>
  <Button kind="soft danger" onClick={() => {
@@ -120,7 +120,7 @@ function Products() {
  <Button to={"new/" + g.id}>New lead</Button>{defaults[g.id] && <Button kind="soft" to={"roi/" + g.id}>ROI calculator</Button>}</>;
 }
 export function Tools() {
-  const { s, page, id, t } = useAgent();
+  const { s, page, id, t, messenger } = useAgent();
   if (page === "integrations") return <><Header title="Facebook Messenger" back="tools" /><section className="card stack"><b>Demo mode</b><p>Simulated messages stay on this device. Only an authorized agent can open the separate live test inbox.</p><a className="btn" href="https://saat-agent-messenger.kangsotheara.workers.dev/live#tools" target="_blank" rel="noopener noreferrer">Open private test</a></section></>;
   if (page === "profile") return <Profile />;
   if (page === "performance" || page === "commission") return <Commission />;
@@ -129,7 +129,7 @@ export function Tools() {
   return <><Section title="Tools" /><Hero title={s.labels[0]} amount={s.progress.done + " / 7"} sub={s.labels[1]} academy to="learn" />
  {[["commission", Wallet, "center", "weekly"], ["catalog", Boxes, "Product catalog", "Equipment, site requirements and demo pricing"], ["roi", Calculator, "ROI calculator", "Estimate monthly earnings and payback"], ["quote", FileText, "New quote", "Prepare a quote for an open lead"], ["performance", ChartNoAxesCombined, "My performance", "Sales, orders, monthly target and commission"], ["owner", Store, "Owner preview", "Try the SAAT Business request flow"], ["profile", Settings, "Agent profile", "Change country, language or reset this demo"]].map(([key, icon, title, desc]) => <Row to={key} key={key} icon={icon} title={t(title)} sub={t(desc)} />)}
  <Section title="Integrations" />
- <Row icon={Settings} title="Facebook Messenger" sub="Demo mode · Private test sign-in" to="integrations" />
+ <Row icon={Settings} title="Facebook Messenger" sub={messenger ? "Saat Industries · Live test" : "Demo mode · Private test sign-in"} to="integrations" />
  {s.k === "VN" && <a href="./vietnam.html">
    <Row icon={Map} title={t("Vietnam pilot")} sub={t("Platform roles, economics and rollout (English)")} />
  </a>}</>;

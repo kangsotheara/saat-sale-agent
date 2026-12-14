@@ -3,6 +3,7 @@ import {House,ChartNoAxesCombined,ArrowUpRight,MessagesSquare,UsersRound,Calenda
 import {Avatar,Button,useAgent,Lead,date} from './ui'
 import {City} from './City'
 import {Conversation} from './inbox'
+import {PagesInbox} from './PagesInbox'
 
 const menu=[['home','Home',House],['inbox','Inbox',MessagesSquare],['pipeline','Pipeline',UsersRound],['schedule','Schedule',CalendarDays],['tools','Tools',LayoutGrid]]
 const extras=[['commission','commission',Wallet],['performance','My performance',ChartNoAxesCombined],['learn','learn',GraduationCap],['tools','Tools',LayoutGrid]]
@@ -63,7 +64,7 @@ export function Nav({active,chat}){
  </>
 }
 export function TopBar({chat}){
- const {s,t,page,waiting,fresh,due}=useAgent()
+ const {s,t,page,waiting,fresh,due,messenger}=useAgent()
  if(chat)return null
  return <header className="appBar">
   <Brand/>
@@ -71,7 +72,7 @@ export function TopBar({chat}){
   <Market/>
   <a href="#notifications" className="bell" aria-label={t('Notifications')}><Bell size={20}/>{(waiting.length+fresh.length+due.length)>0&&<i/>}</a>
   <a href="#profile" className="mobileProfile" aria-label={t('Agent profile')}><Avatar/></a>
-  {page!=='new'&&<Button to="new" icon={Plus}>New lead</Button>}
+  {page!=='new'&&!(messenger&&['inbox','incoming','integrations'].includes(page))&&<Button to="new" icon={Plus}>New lead</Button>}
  </header>
 }
 function Welcome(){
@@ -110,16 +111,16 @@ function Numbers(){
  <span className={'mark '+color}><Icon size={22}/></span><div><small>{t(label)}</small><b>{n}</b></div><ChevronRight className="statLink" size={17}/></a>)}</div>
 }
 function Focus(){
- const {s,t,waiting,fresh}=useAgent()
- const [tab,set]=useState(waiting.length||!fresh.length?'needs':'owner')
+ const {s,t,waiting,fresh,messenger}=useAgent()
+ const [tab,set]=useState(messenger||waiting.length||!fresh.length?'needs':'owner')
  const show=tab==='needs',rows=show?waiting:fresh
  return <section className="pane focus">
  <div className="paneHeading"><h2>{word(s,'inbox')}</h2><a href={show?'#inbox':'#owners'}>{t('View all')}<ArrowRight size={16}/></a></div>
- <div className="queueTabs">{[['needs',waiting.length],['owner',fresh.length]].map(([k,n])=><button key={k} aria-pressed={tab===k} onClick={()=>set(k)}>{t(k)}<b>{n}</b></button>)}</div>
- <div className="queue">
+ <div className="queueTabs">{[['needs',waiting.length],['owner',fresh.length]].map(([k,n])=><button key={k} aria-pressed={tab===k} onClick={()=>set(k)}>{messenger&&k==='needs'?<>Messenger<b className="liveLabel">LIVE</b></>:<>{t(k)}<b>{n}</b></>}</button>)}</div>
+ {messenger&&show?<PagesInbox view="preview"/>:<div className="queue">
   {rows.slice(0,3).map(r=>show?<Conversation key={r.id} r={r}/>:<Lead key={r.id} r={r}/>)}
   {!rows.length&&<div className="cleared"><Check/>{t(show?'All caught up':'All requests reviewed.')}</div>}
- </div>
+ </div>}
  </section>
 }
 export function Visit({a,dayLabel=false}){

@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { Inbox, Thread, ChannelIcon } from "./inbox";
 import { Sales } from "./sales";
-import { Button, Context, Fact, Section, Field, Row } from "./ui";
-import { LogOut, RefreshCw, LockKeyhole, MessagesSquare, ArrowRight } from "lucide-react";
+import { Button, Context, Fact, Section, Field, Row, Person, stamp } from "./ui";
+import { LogOut, RefreshCw, LockKeyhole, MessagesSquare, ArrowRight, Reply, ChevronRight } from "lucide-react";
 import { audio } from "../web/bridge";
 import * as M from "../web/model";
 import { dictionary } from "../web/local";
@@ -199,6 +199,33 @@ export function Connection({ status, update, alert }) {
 }
 const pagesOrigin = "https://kangsotheara.github.io";
 
+export function MessengerPreview({ checking, status, row, online, error }) {
+  const last = row?.messages.at(-1);
+  const summary = last?.body || ({audio:"Audio message", image:"Photo", video:"Video", file:"Attachment"}[last?.media?.[0]?.kind] || "Attachment");
+  const open = () => window.parent.postMessage(row ? "saat:latest" : "saat:inbox", pagesOrigin);
+  if (checking) return <div className="previewEmpty" role="status">Loading Messenger…</div>;
+  if (!row) return <button className="previewEmpty" type="button" onClick={open}>
+    <ChannelIcon channel="Messenger" />
+    <span><strong>Saat Industries</strong><small>{status
+      ? (status.paired ? "Waiting for a new message" : "Connect your account in Inbox")
+      : error && !error.startsWith("Sign in to") ? "Open inbox to reconnect" : "Sign in to read and reply"}</small></span>
+    {status ? <ChevronRight size={20}/> : <LockKeyhole size={18}/>}
+  </button>;
+  return <div className="previewPanel">
+    <button type="button" className="conversation" onClick={open}>
+      <span className="face">
+        {row.picture ? <img src={mediaURL(row.picture)} className="avatar" alt=""/> : <Person r={row}/>}
+        <ChannelIcon channel="Messenger"/>
+      </span>
+      <span className="who"><b>{row.name}</b><small>Facebook Messenger</small></span>
+      <span className="messageTime">{stamp(last.at)}{row.unread > 0 && <b className="newCount">{row.unread}</b>}</span>
+      <span className="preview">{last.out ? "You · " : ""}{summary}</span>
+      <span className="reply"><Reply size={16}/><span>Reply</span></span>
+    </button>
+    <small className="previewPage"><i className={online ? "online" : ""}/>Saat Industries · {online ? "Live test" : "Syncing…"}</small>
+  </div>;
+}
+
 export function Live({ embedded = false }) {
   const [checking, setChecking] = useState(true);
   const [status, update] = useState(null),
@@ -219,6 +246,12 @@ export function Live({ embedded = false }) {
       api("/api/conversations"),
     ]);
     const row = list.rows[0];
+    // Resolve the private thread only inside the Worker frame after a preview click.
+    if (embedded && route() === "latest" && n === epoch.current) {
+      const target = row ? "inbox/" + row.id : "inbox";
+      history.replaceState(null, "", "#" + target);
+      navigate(target);
+    }
     if (row && route() === "inbox/" + row.id) {
       row.messages = await api("/api/conversations/" + row.id + "/messages");
       if (
@@ -320,6 +353,8 @@ export function Live({ embedded = false }) {
       {error} ×
     </button>
   );
+  if (embedded && page === "preview")
+    return <MessengerPreview {...{checking, status, online, error}} row={rows[0]} />;
   if (!status) {
     return (
       <div className="app privateApp">
@@ -481,11 +516,11 @@ export function Live({ embedded = false }) {
         fresh: [],
       }}
     >
-      <div className={"app privateApp view-" + page + (chat ? " chatApp" : "")}>
+      <div className={"app privateApp " + (embedded ? "embeddedInbox " : "") + "view-" + page + (chat ? " chatApp" : "")}>
         <div className="canvas">
           <div className="liveBar">
             <a href="#inbox">
-              <MessagesSquare size={18} /> SAAT
+              {embedded ? <><ChannelIcon channel="Messenger"/><span>Saat Industries</span></> : <><MessagesSquare size={18} /> SAAT</>}
             </a>
             <b>LIVE · TEST</b>
             <small>{online ? "Online" : "Syncing…"}</small>
@@ -509,7 +544,7 @@ export function Live({ embedded = false }) {
               <LogOut size={18} />
             </button>
           </div>
-          {!chat && (
+          {!chat && !embedded && (
             <div className="tabs liveNav">
               {nav.map(([p, label]) => (
                 <button
@@ -535,10 +570,10 @@ export function Live({ embedded = false }) {
               <Sales />
             ) : (
               <>
-                <div className="pageIdentity">
+                {!embedded && <div className="pageIdentity">
                   <ChannelIcon channel="Messenger" />
                   <div><h1>{status.name || "Saat Industries"}</h1><small>Facebook Messenger</small></div>
-                </div>
+                </div>}
                 {!rows.length && (
                   <Row
                     icon={MessagesSquare}

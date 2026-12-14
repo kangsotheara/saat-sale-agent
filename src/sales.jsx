@@ -15,7 +15,7 @@ function Pipeline({ quote = false }) {
  {list.map((r) => <Lead key={r.id} r={r} route={quote ? "quote" : "lead"} />)}</>;
 }
 function Detail() {
-  const { s, t, r, items, save, money, copy, tasks } = useAgent(), q = r.quotes[0], ready = r.active && r.stage !== "New";
+  const { s, t, r, items, save, money, copy, tasks, messenger } = useAgent(), q = r.quotes[0], ready = r.active && r.stage !== "New";
   const link = (p) => p + "/" + r.id;
   return <><Header title="record" back="pipeline">
     <a className="icon blue" aria-label={t("edit")} href={"#" + link("edit")}><PenLine size={20} /></a>
@@ -39,9 +39,9 @@ function Detail() {
  <hr /><strong>{s.live && !r.interestConfirmed ? "Interest not recorded" : items(r)}</strong>{r.privateNote && <small className="purple">{t("notes")} · {r.privateNote}</small>}
  </section>
  {r.stage === "New" && <Button onClick={() => save("review")}>Mark as reviewed</Button>}
- <Button icon={MessagesSquare} kind={r.contacts ? "" : "soft"} to={link(r.contacts ? "inbox" : "incoming")}>
+ {!messenger && <Button icon={MessagesSquare} kind={r.contacts ? "" : "soft"} to={link(r.contacts ? "inbox" : "incoming")}>
    {r.contacts ? "chats" : "add"}
- </Button>
+ </Button>}
  {ready && <><div className="pair">
    <Button to={link("contact")} kind="soft">Log contact</Button>
    <Button to={link("survey")} kind="soft">Site survey</Button>

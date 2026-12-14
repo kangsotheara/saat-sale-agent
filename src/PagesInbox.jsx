@@ -1,41 +1,36 @@
 import { useEffect, useRef, useState } from "react";
 
 const worker = "https://saat-agent-messenger.kangsotheara.workers.dev";
-const supported = new Set(["inbox", "pipeline", "schedule", "tools"]);
 
-// Never pass customer identifiers, arbitrary query parameters or credentials through Pages.
-function view() {
-  const tab = location.hash.slice(1);
-  return supported.has(tab) ? tab : tab === "integrations" ? "tools" : "inbox";
-}
-
-export function PagesInbox() {
+// Only fixed navigation actions cross the frame boundary. Message content, customer
+// identifiers and the sign-in form stay inside the Worker document.
+export function PagesInbox({ view = "inbox" }) {
   const frame = useRef(null);
-  const [tab, setTab] = useState(view);
   const [loaded, ready] = useState(false);
   const [delayed, retry] = useState(false);
+  const preview = view === "preview";
   useEffect(() => {
-    const navigate = () => setTab(view());
     function receive(event) {
-      if (event.origin === worker && event.source === frame.current?.contentWindow &&
-          event.data === "saat:ready") ready(true);
+      if (event.origin !== worker || event.source !== frame.current?.contentWindow) return;
+      if (event.data === "saat:ready") ready(true);
+      if (preview && event.data === "saat:inbox") location.hash = "inbox";
+      if (preview && event.data === "saat:latest") location.hash = "inbox/latest";
     }
     const timeout = setTimeout(() => retry(true), 9000);
     window.addEventListener("message", receive);
-    window.addEventListener("hashchange", navigate);
     return () => {
       clearTimeout(timeout);
       window.removeEventListener("message", receive);
-      window.removeEventListener("hashchange", navigate);
     };
-  }, []);
-  return <div className="pagesInbox">
-    {!loaded && <div className="card stack" role="status">
-      <strong>{delayed ? "Unable to open the inbox here" : "Opening SAAT Sale Agent…"}</strong>
-      {delayed && <a className="btn" href={worker + "/live#inbox"} rel="noreferrer">Open secure inbox</a>}
+  }, [preview]);
+  return <div className={preview ? "pagesPreview" : "pagesInbox"}>
+    {!loaded && <div className="stack" role="status">
+      <small>{delayed ? "Unable to open Messenger here" : "Loading Messenger…"}</small>
+      {delayed && <a className="btn soft" href={preview ? "#inbox" : worker + "/live#inbox"} rel="noreferrer">Open inbox</a>}
     </div>}
-    <iframe title="SAAT private Messenger inbox" ref={frame}
-      allow={"microphone " + worker} referrerPolicy="no-referrer-when-downgrade"
-      src={worker + "/inbox-frame#" + tab} style={{visibility:loaded?"visible":"hidden"}} />
+    <iframe title={preview ? "Messenger preview" : "SAAT private Messenger inbox"} ref={frame}
+      allow={preview ? "microphone 'none'" : "microphone " + worker}
+      referrerPolicy="no-referrer-when-downgrade"
+      src={worker + "/inbox-frame#" + view} style={{visibility:loaded?"visible":"hidden"}} />
   </div>;
 }

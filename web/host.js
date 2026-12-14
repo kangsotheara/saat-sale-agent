@@ -1,4 +1,4 @@
-// Keep every route on the published project separate from the local demo store.
+// Only the published project can embed the authenticated Messenger service.
 export function liveSite() {
   return location.origin === "https://kangsotheara.github.io" &&
     /^\/saat-sale-agent\/(?:index\.html)?$/.test(location.pathname);

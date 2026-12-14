@@ -16,9 +16,11 @@ Messages are manual RESPONSE sends with a conservative 24-hour cutoff and one mi
 
 ## GitHub Pages inbox
 
-The [homepage](https://kangsotheara.github.io/saat-sale-agent/) and [Inbox](https://kangsotheara.github.io/saat-sale-agent/#inbox) load the live workspace immediately. Signed-out browsers see a sign-in form. Pages skips the demo store and shows no sample customers. The frame checks the referring project path and direct parent. Only the frame document allows the Pages origin as its ancestor.
+The [homepage](https://kangsotheara.github.io/saat-sale-agent/) serves the original dashboard. Its Inbox card embeds a restricted preview. Signed-out visitors see a sign-in link. Signed-in agents see the latest conversation and unread count. Opening the preview resolves the thread inside the Worker. Previewing alone never marks messages read. [Inbox](https://kangsotheara.github.io/saat-sale-agent/#inbox) and [connection status](https://kangsotheara.github.io/saat-sale-agent/#integrations) use the same private service within the existing app navigation.
 
-The private Worker serves the form and validates the key using its own same-origin login endpoint. The outer page receives a ready signal only. The eight-hour session uses a signed Secure, HttpOnly cookie scoped to the Worker. Embedded sessions require a partitioned cookie and same-origin requests. Standalone sessions use SameSite=Strict. The signatures are specific to each mode. Signing in again replaces the previous session. Sign-out revokes server access. Reconnect and pairing require a standalone session. Use the [standalone site](https://saat-agent-messenger.kangsotheara.workers.dev/live) if the browser blocks partitioned cookies.
+The surrounding demo keeps its local market, leads, sales figures, schedule, learning progress and quotes. No sample chat or demo contact can select a real recipient. The private frame checks the referring project path and direct parent. Its separate origin keeps the message text, customer details and session out of demo storage.
+
+The private Worker serves the form and validates the key using its own same-origin login endpoint. The outer page accepts only a ready signal and fixed preview navigation actions from its own Worker frame. The eight-hour session uses a signed Secure, HttpOnly cookie scoped to the Worker. Embedded sessions require a partitioned cookie and same-origin requests. Standalone sessions use SameSite=Strict. The signatures are specific to each mode. Signing in again replaces the previous session. Sign-out revokes server access. Reconnect and pairing require a standalone session. Use the [standalone site](https://saat-agent-messenger.kangsotheara.workers.dev/live) if the browser blocks partitioned cookies.
 
 ## API
 

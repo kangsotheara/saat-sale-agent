@@ -395,6 +395,44 @@ h1,h2{letter-spacing:-.035em}
 @media(max-width:380px){.liveBar{gap:6px;padding:0 8px}.liveNav{margin:10px 5px}.liveNav button{font-size:12px;padding:9px 5px}}
 
 /* GitHub Pages hosts only the outer shell. The live document is on the private service. */
-.pagesInbox{display:grid;place-items:center;height:100dvh;background:#f4f7fc}
-.pagesInbox iframe{position:fixed;inset:0;width:100%;height:100dvh;border:0}
 .liveLogin [role=alert]{color:var(--red);font-size:14px}
+
+/* The demo owns the navigation. Only the Messenger pane is a private document. */
+.withMessenger .canvas{height:100dvh;min-height:380px;display:flex;flex-direction:column;padding-bottom:calc(67px + env(safe-area-inset-bottom))}
+.withMessenger .canvas>main{flex:1;min-height:0;max-width:none;width:100%;padding:0}
+.pagesInbox,.pagesPreview{position:relative;display:grid;place-items:center;overflow:hidden}
+.pagesInbox{flex:1;min-height:0;border-top:1px solid var(--line)}
+.pagesPreview{height:164px;background:white}
+.pagesInbox iframe,.pagesPreview iframe{position:absolute;inset:0;width:100%;height:100%;border:none}
+.pagesInbox .stack,.pagesPreview .stack{text-align:center}
+.queueTabs .liveLabel{font-size:10px;letter-spacing:.04em;background:#e8f7f0!important;color:#077454;padding:3px 6px}
+@container (min-width:870px){
+ .withMessenger .canvas{padding-bottom:22px}
+ .withMessenger .canvas>main{padding-inline:var(--gutter)}
+ .pagesInbox{border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+}
+.embeddedInbox .canvas{max-width:none}
+.embeddedInbox .liveBar{background:white;border-bottom:1px solid var(--line);padding-inline:var(--gutter)}
+.embeddedInbox .liveBar :is(a,button){color:var(--ink)}
+.embeddedInbox .liveBar small{color:var(--muted)}
+.embeddedInbox .liveBar a{font-size:16px;min-width:0}
+.embeddedInbox .liveBar a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.embeddedInbox .liveBar .channelIcon,.previewEmpty .channelIcon{position:static;width:26px;height:26px;box-shadow:none}
+.embeddedInbox .liveBar b{background:#dcf6e7;color:#006745;white-space:nowrap}
+.embeddedInbox:not(.chatApp) .canvas main{max-width:none;padding:20px var(--gutter) 32px}
+.embeddedInbox.chatApp .canvas main{max-width:none}
+.previewEmpty,.previewPanel{width:100%;background:white;min-height:100dvh;padding:0 19px;text-align:left}
+.previewEmpty{display:flex;align-items:center;gap:14px;color:var(--muted)}
+.previewEmpty .channelIcon{width:40px;height:40px}
+.previewEmpty span{flex:1}
+.previewEmpty strong{font-size:16px;color:var(--ink)}
+.previewEmpty small{margin-top:3px}
+.previewPanel{container-type:inline-size}
+.previewPanel .conversation{width:100%;text-align:left;grid-template-areas:"face who time" "face play reply";grid-template-columns:auto minmax(0,1fr) auto;padding:17px 0}
+.previewPanel .preview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#445878;font-size:14px}
+.previewPanel .avatar{object-fit:cover}
+.previewPage{display:flex;align-items:center;gap:7px;padding-top:10px;border-top:1px solid var(--line);font-size:12px}
+.previewPage i{background:#a8b6c9;border-radius:50%;width:7px;height:7px}
+.previewPage .online{background:#0a986b}
+html:has(.previewPanel,.previewEmpty){scrollbar-gutter:auto;background:white}
+@media(max-width:420px){.embeddedInbox .liveBar small{display:none}.embeddedInbox .liveBar b{margin-right:auto;font-size:10px}.embeddedInbox .liveBar{gap:6px}}

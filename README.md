@@ -2,17 +2,17 @@
 
 [Open SAAT Sale Agent on GitHub Pages](https://kangsotheara.github.io/saat-sale-agent/) · [Messenger inbox](https://kangsotheara.github.io/saat-sale-agent/#inbox) · [Private inbox](https://saat-agent-messenger.kangsotheara.workers.dev/live#inbox)
 
-SAAT Sale Agent is a mobile-first React 19 workspace for the paired Saat Industries Messenger account. The GitHub Pages homepage opens the authenticated inbox directly. The separate sales demo supports Vietnam, Cambodia and Laos.
+The GitHub Pages homepage opens the mobile-first React sales demo for Vietnam, Cambodia and Laos. Home, Pipeline, Schedule, commissions, quotes and the learning center use the original browser-local demo. The Inbox tab connects to the real Saat Industries Facebook Page in the same app. The dashboard Inbox card shows a private message preview after sign-in. Switching the demo market leaves Messenger connected to the same test Page.
 
 ## Sign in to Messenger
 
-Enter the agent sign-in key on the [homepage](https://kangsotheara.github.io/saat-sale-agent/) and select **Sign in**. A valid session opens the live inbox automatically. Only the paired account can create a lead. Messages go out only when the agent sends them. Sign out before leaving a shared device. If the browser blocks partitioned cookies, use the [standalone inbox](https://saat-agent-messenger.kangsotheara.workers.dev/live#inbox).
+Open [Inbox](https://kangsotheara.github.io/saat-sale-agent/#inbox) and enter the agent key if prompted. Open the paired conversation to read messages and send manual replies. Select the customer record in the thread for the real lead. Its data stays separate from the demo pipeline. Tools → Facebook Messenger opens the private connection status. Sign out in Inbox before leaving a shared device. If the browser blocks partitioned cookies, use the [standalone inbox](https://saat-agent-messenger.kangsotheara.workers.dev/live#inbox).
 
 [Setup, security, testing and handoff](MESSENGER.md)
 
 On 15 December 2026 (Cambodia time), a real incoming text reached the inbox without a refresh, created one New lead and retained its unread count after reload. The paired Messenger account received the agent's text and an eight-second playable audio attachment. Incoming Messenger voice still needs a live acceptance test. The Meta app remains unpublished.
 
-Use the [separate demo](https://saat-sale-agent.kangsotheara.workers.dev/) for simulated leads and conversations. The [original demo](https://saat-sale-agent.kangsotheara.chatgpt.site/) is an earlier release. Browser-local sales records stay on the site where they were created.
+The [standalone demo](https://saat-sale-agent.kangsotheara.workers.dev/) retains simulated conversations for training. The [original demo](https://saat-sale-agent.kangsotheara.chatgpt.site/) is an earlier release. Browser-local sales records stay on the site where they were created.
 
 GitHub Pages serves the root of the `gh-pages` branch over HTTPS. To publish an update, test and rebuild from `main`, then publish only the contents of `dist/` and an empty `.nojekyll` file to that branch. Changes to `main` alone do not update Pages. Keep credentials in the private service's runtime settings.
 
