@@ -8,7 +8,7 @@ function Pipeline({ quote = false }) {
   const { s, t, name } = useAgent();
   const [stage, set] = useState("All"), [q, query] = useState("");
   const list = s.rows.filter((r) => r.agent && (!quote || r.active && r.stage !== "New") && (stage === "All" || r.stage === stage) && (matches(r, q) || r.lines.some((l) => name(l.p).toLowerCase().includes(q.toLowerCase()))));
-  return <>{quote ? <Header title="Select a lead" back="tools" /> : <Section title="Pipeline" to="new" action="New lead" />}
+  return <>{quote ? <Header title="Select a lead" back="tools" /> : <Section title="Pipeline" to={s.live ? null : "new"} action="New lead" />}
  <Find hint="Search name, phone, product or location" value={q} set={query} />
  {!quote && <Tabs list={["All", ...s.stages]} value={stage} onChange={set} />}
  {!list.length && <small>{t("No matching leads.")}</small>}
@@ -35,7 +35,8 @@ function Detail() {
  <Fact label="Lead source">{[t(r.source), r.campaign].filter(Boolean).join(" · ")}</Fact>
  {r.preferred && <Fact label="Preferred contact">{t(r.preferred)}</Fact>}
  {Object.entries(r.contacts || {}).map(([k, v]) => <Fact key={k} label={k}>{v}</Fact>)}
- <hr /><strong>{items(r)}</strong>{r.privateNote && <small className="purple">{t("notes")} · {r.privateNote}</small>}
+ {r.referral && <details><summary>Facebook referral</summary><pre style={{whiteSpace:"pre-wrap", overflowWrap:"anywhere"}}>{JSON.stringify(r.referral,null,2)}</pre></details>}
+ <hr /><strong>{s.live && !r.interestConfirmed ? "Interest not recorded" : items(r)}</strong>{r.privateNote && <small className="purple">{t("notes")} · {r.privateNote}</small>}
  </section>
  {r.stage === "New" && <Button onClick={() => save("review")}>Mark as reviewed</Button>}
  <Button icon={MessagesSquare} kind={r.contacts ? "" : "soft"} to={link(r.contacts ? "inbox" : "incoming")}>
@@ -85,8 +86,8 @@ function Editor() {
   return <><Header title={quote ? "Create quote" : edit ? "edit" : owner ? "New consultation" : "New lead"} back={owner ? "owner" : r ? "lead/" + id : "pipeline"} />
  <form onSubmit={submit}>
  {quote ? <h2>{r.name}</h2> : <>
- <small>{t("Use fictional details. This demo saves data in this browser only.")}</small>
- {Object.entries({ name: "Customer name", phone: "Phone", area: "Location", business: "Business name" }).map(([k, label]) => <Field key={k} label={label} name={k} type={k === "phone" ? "tel" : "text"} required={k === "name" || !edit && k !== "business"} defaultValue={edit || owner && ["name", "phone"].includes(k) ? r?.[k] : ""} />)}
+ <small>{s.live ? "Private lead · Confirm the product and quantity below." : t("Use fictional details. This demo saves data in this browser only.")}</small>
+ {Object.entries({ name: "Customer name", phone: "Phone", area: "Location", business: "Business name" }).map(([k, label]) => <Field key={k} label={s.live && k === "area" ? "Address" : label} name={k} type={k === "phone" ? "tel" : "text"} required={k === "name" || !edit && k !== "business"} defaultValue={edit || owner && ["name", "phone"].includes(k) ? r?.[k] : ""} />)}
  {!edit && !owner && <Field label="Lead source" name="source" list={["Walk-in", "Referral", ...s.channels]} />}
  {owner && <>
    <Field label="Preferred contact" list={["In app", "Phone", ...s.channels]} value={preferred} onChange={(e) => pref(e.target.value)} />
@@ -119,10 +120,10 @@ function Editor() {
  <Field label="Terms (optional)" area name="terms" defaultValue={q?.terms} />
  <section className="card stack">
    <Fact label="Quote total">{money(total)}</Fact>
-   <Fact label="Est. commission">{money(total * s.rate / 100)}</Fact>
+   {!s.live && <Fact label="Est. commission">{money(total * s.rate / 100)}</Fact>}
  </section>
  <small>
-   {t("Illustrative " + s.m.currency + " prices. Saving creates a local quote without sending it to the customer.")}
+   {s.live ? "Illustrative prices. This saves a private quote without sending a message." : t("Illustrative " + s.m.currency + " prices. Saving creates a local quote without sending it to the customer.")}
  </small></> : <>
  <Field label="Consultation notes (optional)" area name="note" defaultValue={edit ? r.note : ""} />
  {edit && <Field label="notes" area name="privateNote" defaultValue={r.privateNote} />}</>}
@@ -172,7 +173,7 @@ function Appointment() {
   const { r, s, part, t, save, find } = useAgent();
   const a = r?.tasks.find((x) => x.id === part), install = part === "install" || a?.type === "Installation";
   const leads = s.rows.filter((x) => x.active && x.agent && x.stage !== "New");
-  const when = a?.when || run("slot", { day: install ? shift(s.day, 1) : !r && /^\d{4}-\d\d-\d\d$/.test(part) ? part : s.day }).when;
+  const when = a?.when || (s.live ? s.slot : null) || run("slot", { day: install ? shift(s.day, 1) : !r && /^\d{4}-\d\d-\d\d$/.test(part) ? part : s.day }).when;
   function schedule(e) {
     e.preventDefault();
     const { day, time, id, note, type } = fields(e.currentTarget);
@@ -222,7 +223,7 @@ function Activity() {
  </>}
  <Field area label={survey ? "Site notes and outstanding work" : contact ? "Contact notes" : won ? "Customer confirmation / reference" : "Reason for loss"} name="note" required={!survey && !contact} defaultValue={survey ? r.survey?.note : ""} />
  <Button type="submit">
-   {survey ? "Save survey" : contact ? "Save activity" : won ? "Confirm demo order" : "Close as lost"}
+   {survey ? "Save survey" : contact ? "Save activity" : won ? (s.live ? "Record test order" : "Confirm demo order") : "Close as lost"}
  </Button></form></>;
 }
 export function Sales() {

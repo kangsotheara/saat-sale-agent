@@ -360,3 +360,23 @@ h1,h2{letter-spacing:-.035em}
 .overdue svg:last-child{margin-left:auto}
 .view-schedule .visitName small{white-space:normal}
 .view-schedule .visit time small{font-weight:400;font-size:12px}
+
+/* Same components, separate private application shell. */
+.privateApp .canvas{max-width:840px;padding:0;margin:auto}
+.privateApp main{display:flex;max-width:840px;flex-direction:column}
+.privateApp .liveLogin{max-width:420px;min-height:90dvh;justify-content:center;text-align:center}
+.liveLogin img{width:74px;margin:0 auto 6px}.liveLogin form{text-align:left;padding:24px}
+.liveBar,.liveBar a,.liveBar button{display:flex;gap:8px;align-items:center;color:white;font-weight:700}
+.liveBar{background:#102e58;height:54px;padding:0 15px;gap:12px;font-size:14px}
+.liveBar b,.newCount{color:white;font-size:11px;border-radius:18px;background:#c32449;padding:5px 9px}
+.liveBar small{color:#d0e5fc;font-size:11px;margin-right:auto}.liveBar button{background:none;padding:4px}
+.liveNav{margin:14px 12px;justify-content:center}.liveNav button{flex:1}
+.privateApp.chatApp main{height:calc(100dvh - 54px)}
+.privateApp .bubble :is(img,video,audio){max-width:100%;max-height:340px}
+.privateApp :is(code,pre,.fact b){overflow-wrap:anywhere;white-space:pre-wrap}
+.privateApp .fact b{max-width:62%}.privateApp .avatar{object-fit:cover}
+.privateApp .attachLive{cursor:pointer;width:36px;display:grid;place-items:center}
+.privateApp .attachLive input{display:none}
+.liveError{position:fixed;top:62px;left:50%;transform:translateX(-50%);width:min(90%,560px);z-index:100;background:#8a1839;color:white;font-weight:600;padding:12px;border-radius:12px}
+.privateApp .messageTime{gap:4px}
+@media(max-width:380px){.liveBar{gap:6px;padding:0 8px}.liveNav{margin:10px 5px}.liveNav button{font-size:12px;padding:9px 5px}}

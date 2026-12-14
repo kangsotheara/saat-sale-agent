@@ -121,12 +121,15 @@ function Products() {
 }
 export function Tools() {
   const { s, page, id, t } = useAgent();
+  if (page === "integrations") return <><Header title="Facebook Messenger" back="tools" /><section className="card stack"><b>Demo mode</b><p>Simulated messages stay on this device. Only an authorized agent can open the separate live test inbox.</p><a className="btn" href="https://saat-agent-messenger.kangsotheara.workers.dev/live#tools" target="_blank" rel="noopener noreferrer">Open private test</a></section></>;
   if (page === "profile") return <Profile />;
   if (page === "performance" || page === "commission") return <Commission />;
   if (page === "learn" && id !== "guides") return <Learn />;
   if (["catalog", "guide", "roi", "learn"].includes(page)) return <Products />;
   return <><Section title="Tools" /><Hero title={s.labels[0]} amount={s.progress.done + " / 7"} sub={s.labels[1]} academy to="learn" />
  {[["commission", Wallet, "center", "weekly"], ["catalog", Boxes, "Product catalog", "Equipment, site requirements and demo pricing"], ["roi", Calculator, "ROI calculator", "Estimate monthly earnings and payback"], ["quote", FileText, "New quote", "Prepare a quote for an open lead"], ["performance", ChartNoAxesCombined, "My performance", "Sales, orders, monthly target and commission"], ["owner", Store, "Owner preview", "Try the SAAT Business request flow"], ["profile", Settings, "Agent profile", "Change country, language or reset this demo"]].map(([key, icon, title, desc]) => <Row to={key} key={key} icon={icon} title={t(title)} sub={t(desc)} />)}
+ <Section title="Integrations" />
+ <Row icon={Settings} title="Facebook Messenger" sub="Demo mode · Private test sign-in" to="integrations" />
  {s.k === "VN" && <a href="./vietnam.html">
    <Row icon={Map} title={t("Vietnam pilot")} sub={t("Platform roles, economics and rollout (English)")} />
  </a>}</>;

@@ -80,7 +80,7 @@ export function Field({ label, list, display, area, ...props }) {
 }
 export function Lead({ r, route = "lead" }) {
   const { t, items } = useAgent();
-  return <Row to={route + "/" + r.id} mark={<Person r={r} />} title={r.name} sub={<>{items(r)}<br />{r.area}</>} end={<span className={"pill " + r.stage}>{t(r.stage)}</span>} />;
+  return <Row to={route + "/" + r.id} mark={<Person r={r} />} title={r.name} sub={<>{r.interestConfirmed === false ? "Interest not recorded" : items(r)}<br />{r.area}</>} end={<span className={"pill " + r.stage}>{t(r.stage)}</span>} />;
 }
 export function Task({ task: a }) {
   const { s, t } = useAgent(), late = !a.done && a.when < s.now;

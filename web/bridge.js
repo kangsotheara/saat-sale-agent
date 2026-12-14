@@ -9,7 +9,8 @@ import { voiceOf, analyze, persistClip, startRecorder, audioDB, removeClip, clea
 import { initialLocale, languageForMarket, countryName, localeName } from "./locale.js";
 const prefix = "saat-sales-1-";
 const readLang = (k2) => localStorage.getItem(prefix + "lang-" + k2);
-const initial = initialLocale(new URL(location.href).searchParams, localStorage.getItem(prefix + "market-v2"), readLang);
+const privateMode = location.pathname === "/live";
+const initial = privateMode ? null : initialLocale(new URL(location.href).searchParams, localStorage.getItem(prefix + "market-v2"), readLang);
 let k, lang, db, record;
 const save = () => localStorage.setItem(prefix + k, JSON.stringify(db));
 function select(m, l) {
@@ -24,7 +25,7 @@ function select(m, l) {
   localStorage.setItem(prefix + "lang-" + k, lang);
   save();
 }
-select(initial.market, initial.lang);
+if (!privateMode) select(initial.market, initial.lang);
 const blocked = () => db.rows.flatMap((r) => r.tasks.filter((t) => !t.done && !t.cancelled).map((t) => t.when));
 export function snapshot() {
   return structuredClone(readSnapshot());
@@ -264,6 +265,8 @@ export async function audio(op, v = {}) {
       case "sample":
         clip = samples[v.name];
         return clip;
+      case "upload":
+        return clip?.blob;
       case "save":
         return await persistClip(clip, k);
       case "remove":
@@ -276,12 +279,12 @@ export async function audio(op, v = {}) {
         player?.pause();
         break;
       case "play": {
-        const key = v.key || v.sample || "preview";
+        const key = v.remote || v.key || v.sample || "preview";
         if (!player || playerKey !== key) {
           release();
           const blob = v.key ? await audioDB("get", v.key) : clip?.blob;
           if (g !== generation) return {};
-          source = v.sample && Object.hasOwn(samples, v.sample) ? v.sample + ".mp3" : URL.createObjectURL(blob);
+          source = v.remote?.startsWith("/api/media/") ? v.remote : v.sample && Object.hasOwn(samples, v.sample) ? v.sample + ".mp3" : URL.createObjectURL(blob);
           player = new Audio(source);
           playerKey = key;
         }
