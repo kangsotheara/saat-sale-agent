@@ -1,8 +1,0 @@
-*
-!package.json
-!package-lock.json
-!src/
-!public/
-!web/
-!server/
-!build.mjs
