@@ -1,6 +1,6 @@
 # SAAT Agent Messenger
 
-[Private test](https://saat-agent-messenger.kangsotheara.workers.dev/live#tools) · [Public demo](https://saat-sale-agent.kangsotheara.chatgpt.site/) · [Meta dashboard](https://developers.facebook.com/apps/1811359566592745/dashboard/)
+[Private test](https://saat-agent-messenger.kangsotheara.workers.dev/live#tools) · [Public demo with sign-in link](https://saat-sale-agent.kangsotheara.workers.dev/#integrations) · [Meta dashboard](https://developers.facebook.com/apps/1811359566592745/dashboard/)
 
 The dedicated app 1811359566592745 is unpublished. Its Messenger use case is for Saat Industries, Page 1040155549177218. The test agent is Sotheara and the market is KH. The Worker has an HTTPS endpoint at `/webhooks/meta`. The test is complete only after a tester checks both sides of a real text and audio exchange.
 
@@ -44,6 +44,8 @@ The Worker preserves incoming audio in its original format. MP3 encoding is perf
 
 ## Runtime and deployment
 
+The public Cloudflare site `saat-sale-agent` serves only the files in `dist/` from the React build. Upload just this folder to its static deployment. The private `saat-agent-messenger` Worker uses the server bundle and its own secrets and database. Both deployments are manual. A GitHub merge alone does not publish changes. The original chatgpt.site demo remains on its previous release.
+
 Use Node 24. Run `npm ci`, `npm test`, `npm run build:worker`. For source type checks run `npm run typecheck`. The Worker bundle is build/worker.mjs. The adjacent text copy contains identical code for dashboard upload. Both exclude runtime credentials. The cloud test uses a dedicated Cloudflare Worker and D1 binding DB (saat-messenger-test). Its private object adapter stores chunks in D1 to avoid provisioning a paid bucket. No separate public media endpoint. The single-record design and database-backed binary storage are for a small, single-account pilot. Use normalized tables, private object storage, an asynchronous queue, per-agent identities, audit and retention controls before expansion.
 
 For the Node/PostgreSQL alternative, build the Dockerfile, supply an encrypted runtime environment, mount a persistent private volume at /srv/.private and place the container behind HTTPS. Forward SSE without buffering. Use a PostgreSQL URL with verified TLS. The image includes pg and FFmpeg. For isolated tests, the SQL adapter also supports sqlite: followed by a private file path. Never serve the repository root or the volume. Avoid public preview deployments with secrets.
@@ -62,7 +64,13 @@ For the Node/PostgreSQL alternative, build the Dockerfile, supply an encrypted r
 
 ## Live test record
 
-On 15 December 2026 (Cambodia time), the administrator paired the test profile and sent a real inbound text through Messenger. The open agent inbox received it without manual refresh. The pipeline showed one New lead, and the same conversation and one unread message survived reload. This verifies A and part of E. Tests B, C and D, plus the remaining history and read-state checks in E, are pending. Keep the paired account in place when continuing these tests.
+On 15 December 2026 (Cambodia time), the administrator paired the test profile. The following checks used the restricted deployment.
+
+- **A** The open agent inbox received a real Messenger text without manual refresh.
+- **B** The exact welcome reply appeared in Facebook Messenger. SAAT showed it as read.
+- **C** Incoming Messenger voice is pending. Send a short voice clip from the paired profile to the Page.
+- **D** Messenger received an eight-second audio attachment from the Page. Its playback timer advanced and the player returned to idle. Audio quality and mobile playback still need human verification.
+- **E** The pipeline showed one New lead and one unread message survived the first reload. The original greeting and both replies persisted in the same thread with read receipts after another reload. Automated tests cover event replay. A signed-out browser saw the login screen and the conversations API denied access.
 
 ## Run the acceptance test
 
