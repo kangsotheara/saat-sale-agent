@@ -16,7 +16,7 @@ globalThis.addEventListener = () => {
 const tmp = "build/test-" + process.pid + ".mjs";
 mkdirSync("build", { recursive: true });
 await build({
-  stdin: { contents: "export {App} from './src/App.jsx';export {run,snapshot} from './web/bridge.js'", resolveDir: process.cwd() },
+  stdin: { contents: "export {App} from './src/App.jsx';export {run,snapshot} from './web/bridge.js';export {Context} from './src/ui.jsx';export {Thread} from './src/inbox.jsx'", resolveDir: process.cwd() },
   bundle: true,
   jsx: "automatic",
   platform: "node",
@@ -24,8 +24,21 @@ await build({
   external: ["react", "react/*", "lucide-react"],
   outfile: tmp
 });
-const { App, run, snapshot } = await import("../" + tmp);
+const { App, run, snapshot, Context, Thread } = await import("../" + tmp);
 rmSync(tmp);
+test("Only the authenticated live composer labels Send as a Messenger action", () => {
+  const r = { id: "test", contacts: { Messenger: "test" }, messages: [], lastInbound: Date.now() };
+  const t = key => key === "send" ? "Send demo" : key;
+  const render = liveSend => renderToStaticMarkup(
+    createElement(Context.Provider, { value: { r, t, liveSend } }, createElement(Thread))
+  );
+  const live = render(() => assert.fail("Rendering must not send"));
+  assert.match(live, /aria-label="Send via Messenger" title="Send via Messenger"/);
+  assert.doesNotMatch(live, /Send demo/);
+  const demo = render(undefined);
+  assert.match(demo, /aria-label="Send demo"/);
+  assert.doesNotMatch(demo, /Send via Messenger/);
+});
 for (const [k, local] of Object.entries({ VN: "vi", KH: "km", LA: "lo" })) {
   for (const lang of [local, "en"]) {
     test("React screens render in " + k + " / " + lang, () => {
