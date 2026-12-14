@@ -74,3 +74,24 @@ test("Demo Tools links to the protected Messenger origin without carrying local 
   assert.match(html, /rel="noopener noreferrer"/);
   assert.doesNotMatch(html, /type="password"|\/api\/conversations|META_PAGE_ACCESS_TOKEN/);
 });
+
+test("GitHub Pages inbox defaults to demo and isolates the live view", () => {
+  const before = globalThis.location;
+  globalThis.location = new URL("https://kangsotheara.github.io/saat-sale-agent/#inbox");
+  globalThis.top = window;
+  try {
+    const demo = renderToStaticMarkup(createElement(App));
+    assert.match(demo,/Live Messenger/);
+    assert.doesNotMatch(demo,/<iframe/);
+    localStorage.setItem("saat-sale-agent.prefer-private-inbox", "yes");
+    const live = renderToStaticMarkup(createElement(App));
+    assert.match(live,/iframe title="SAAT private Messenger inbox"/);
+    assert.match(live,/https:\/\/saat-agent-messenger.kangsotheara.workers.dev\/inbox-frame#inbox/);
+    assert.doesNotMatch(live,/type="password"|class="conversation"|api\/conversations/);
+    location.hash = "home";
+    assert.doesNotMatch(renderToStaticMarkup(createElement(App)), /<iframe/);
+  } finally {
+    data.delete("saat-sale-agent.prefer-private-inbox");
+    globalThis.location = before;
+  }
+});

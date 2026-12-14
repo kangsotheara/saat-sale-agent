@@ -398,3 +398,42 @@ test("actual bundled LAME encoder produces MPEG frames from PCM", async () => {
   assert.equal(mp3[0], 255);
   assert.equal(mp3[1] & 224, 224);
 });
+
+test("Only an agent can issue a one-use inbox grant, revoked with the agent session", async t => {
+  const f = await fixture(t);
+  const grant = "/api/inbox/grant", redeem = "/api/inbox/redeem";
+  const same = { "sec-fetch-site": "same-origin", cookie: "" };
+  assert.equal((await f.request(grant, {})).status, 401);
+  await f.verified();
+  await f.hook([message()]);
+  const { ticket } = await (await f.request(grant, {})).json();
+  assert.ok(ticket);
+  assert.ok(!JSON.stringify(await f.state()).includes(ticket));
+  assert.equal((await f.request(redeem, { ticket }, {...same,origin:"https://kangsotheara.github.io"})).status,403);
+  const pair = await Promise.all([1,2].map(()=> f.request(redeem,{ticket},same)));
+  assert.deepEqual(pair.map(r=>r.status).sort(), [200,401]);
+  const cookie = pair.find(r=>r.ok).headers.get("set-cookie");
+  assert.match(cookie,/^__Host-saat-inbox=.*HttpOnly; Secure; SameSite=None; Partitioned/);
+  const frame = { ...same, cookie:cookie.split(";")[0] };
+  assert.equal((await f.request(grant,{},frame)).status,401);
+  assert.equal((await f.request("/api/conversations",undefined,{...frame,"sec-fetch-site":"cross-site"})).status,401);
+  const rows = (await (await f.request("/api/conversations",undefined,frame)).json()).rows;
+  assert.equal(rows[0].messages[0].body,"Hello SAAT");
+  assert.equal((await f.request("/api/integrations/meta/connect",{},frame)).status,403);
+  await f.request("/api/logout", {});
+  assert.equal((await f.request("/api/conversations",undefined,frame)).status,401);
+  assert.equal(f.sent.length,0);
+});
+
+test("Expired and replaced sign-in grants cannot authorize a Pages session", async t => {
+  const f = await fixture(t);
+  await f.login();
+  const grant = async () => (await f.request("/api/inbox/grant",{})).json();
+  const redeem = body => f.request("/api/inbox/redeem",body,{cookie:"","sec-fetch-site":"same-origin"});
+  const first = await grant();
+  await f.update(s => { s.inboxGrant.until = 1; });
+  assert.equal((await redeem(first)).status,401);
+  const second = await grant();
+  await f.login();
+  assert.equal((await redeem(second)).status,401);
+});

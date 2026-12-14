@@ -64,15 +64,29 @@ export function api(
     env.META_VERIFY_TOKEN?.length >= 24
   );
   const cookie = "__Host-saat";
+  const frameCookie = "__Host-saat-inbox";
+  const framePolicy = "; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=";
   let throttled = 0,
     reset = 0;
-  async function session(req: Request) {
-    const raw =
+  function readCookie(req: Request, name: string) {
+    return (
       req.headers
         .get("cookie")
         ?.split(/; */)
-        .find((v) => v.startsWith(cookie + "="))
-        ?.split("=")[1] || "";
+        .find((v) => v.startsWith(name + "="))
+        ?.split("=")[1] || ""
+    );
+  }
+  async function session(req: Request, primaryOnly = false) {
+    const raw = readCookie(req, cookie);
+    if (!raw && !primaryOnly && req.headers.get("sec-fetch-site") === "same-origin") {
+      const token = readCookie(req, frameCookie);
+      if (!token) return false;
+      const { state } = await db.read();
+      const active = state.inboxSession;
+      return !!(state.session && active && active.expires > Date.now() &&
+        equal(active.hash, await digest(token)));
+    }
     const [id, expires, mac] = raw.split(".");
     return !!(
       id &&
@@ -454,6 +468,8 @@ export function api(
       const hash = await digest(id);
       await db.update((s) => {
         s.session = hash;
+        delete s.inboxGrant;
+        delete s.inboxSession;
       });
       const res = json({ ok: true });
       res.headers.set(
@@ -465,15 +481,48 @@ export function api(
       );
       return res;
     }
+    // Only the first-party sign-in window may authorize the isolated Pages inbox.
+    if (method === "POST" && p === "/api/inbox/grant") {
+      requireThat(await session(req, true), 401);
+      const [id, expiry] = readCookie(req, cookie).split(".");
+      const ticket = nonce(), hash = await digest(ticket), issuer = await digest(id);
+      await db.update((s) => {
+        requireThat(s.session === issuer, 401);
+        s.inboxGrant = { hash, until: Date.now() + 60000, expires: Number(expiry) };
+      });
+      return json({ ticket });
+    }
+    if (method === "POST" && p === "/api/inbox/redeem") {
+      requireThat(req.headers.get("sec-fetch-site") === "same-origin", 403);
+      const ticket = (await input(req))?.ticket;
+      requireThat(typeof ticket === "string" && /^[a-f0-9]{32}$/.test(ticket), 401);
+      const proof = await digest(ticket), token = nonce(), hash = await digest(token);
+      const expires = await db.update((s) => {
+        const grant = s.inboxGrant;
+        requireThat(s.session && grant && grant.until > Date.now() &&
+          grant.expires > Date.now() && equal(grant.hash, proof), 401);
+        delete s.inboxGrant;
+        s.inboxSession = { hash, expires: grant.expires };
+        return grant.expires;
+      });
+      const res = json({ ok: true });
+      res.headers.set("Set-Cookie", frameCookie + "=" + token + framePolicy +
+        Math.floor((expires - Date.now()) / 1000));
+      return res;
+    }
     requireThat(await session(req), 401, "Sign in to the private test");
     if (method === "POST" && p === "/api/logout") {
       await db.update((s) => {
         delete s.session;
+        delete s.inboxGrant;
+        delete s.inboxSession;
       });
       const res = json({ ok: true });
       res.headers.set(
         "Set-Cookie",
-        cookie + "=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0",
+        readCookie(req, frameCookie)
+          ? frameCookie + "=" + framePolicy + "0"
+          : cookie + "=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0",
       );
       return res;
     }
@@ -482,10 +531,11 @@ export function api(
     if (p === "/api/integrations/meta/status" && method === "GET")
       return json(view(s));
     if (p === "/api/integrations/meta/connect" && method === "POST")
-      return json(await check(true));
+      { requireThat(await session(req, true), 403); return json(await check(true)); }
     if (p === "/api/integrations/meta/test" && method === "POST")
       return json(await check());
     if (p === "/api/integrations/meta/pair" && method === "POST") {
+      requireThat(await session(req, true), 403);
       requireThat(
         !env.TEST_PSID && !s.psid && view(s).ready,
         409,

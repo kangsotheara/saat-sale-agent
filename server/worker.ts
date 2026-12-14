@@ -68,15 +68,21 @@ export default {
     if (url.origin !== origin)
       return new Response("Unavailable", { status: 404 });
     if (url.pathname === "/") return Response.redirect(origin + "/live", 302);
-    if (Object.hasOwn(STATIC_FILES, url.pathname) && request.method === "GET") {
-      const [type, content] = STATIC_FILES[url.pathname];
+    const frame = url.pathname === "/inbox-frame";
+    const asset = frame ? "/live" : url.pathname;
+    if (Object.hasOwn(STATIC_FILES, asset) && request.method === "GET") {
+      const [type, content] = STATIC_FILES[asset];
+      const headers = { ...security, "Content-Type": type };
+      if (frame) {
+        headers["Content-Security-Policy"] = security["Content-Security-Policy"].replace(
+          "frame-ancestors 'none'", "frame-ancestors https://kangsotheara.github.io",
+        );
+      }
       const zipped = Uint8Array.from(atob(content), (c) => c.charCodeAt(0));
       const stream = new Blob([zipped])
         .stream()
         .pipeThrough(new DecompressionStream("gzip"));
-      return new Response(stream, {
-        headers: { ...security, "Content-Type": type },
-      });
+      return new Response(stream, { headers });
     }
     if (
       !url.pathname.startsWith("/api/") &&

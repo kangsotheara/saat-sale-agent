@@ -1,6 +1,6 @@
 # SAAT Sale Agent
 
-[Open SAAT Sale Agent on GitHub Pages](https://kangsotheara.github.io/saat-sale-agent/) · [Facebook Messenger sign-in](https://kangsotheara.github.io/saat-sale-agent/#integrations) · [Private inbox](https://saat-agent-messenger.kangsotheara.workers.dev/live#inbox)
+[Open SAAT Sale Agent on GitHub Pages](https://kangsotheara.github.io/saat-sale-agent/) · [Messenger inbox](https://kangsotheara.github.io/saat-sale-agent/#inbox) · [Private inbox](https://saat-agent-messenger.kangsotheara.workers.dev/live#inbox)
 
 Mobile-first React 19 demo for Vietnam, Cambodia and Laos. Vietnam is the default for a new browser. The main interface consists of React components with hash routes and native browser controls.
 
@@ -8,7 +8,7 @@ Mobile-first React 19 demo for Vietnam, Cambodia and Laos. Vietnam is the defaul
 
 [Open the authenticated test](https://saat-agent-messenger.kangsotheara.workers.dev/live#tools) · [Setup, security, testing and handoff](MESSENGER.md)
 
-Open **Tools → Facebook Messenger → Open private test**. The demo keeps simulated conversations in the browser. The link opens the authenticated [live inbox](https://saat-agent-messenger.kangsotheara.workers.dev/live#inbox) service on a separate origin. Only the paired test profile can create a live lead.
+On GitHub Pages open **Inbox → Live Messenger → Continue with SAAT**. Sign in at the private Worker and select **Allow live inbox**. The conversation opens inside the GitHub Pages inbox. Use **Sign out** to revoke access. If your browser blocks popups or partitioned cookies, use **Tools → Facebook Messenger → Open private test**. The demo keeps simulated conversations in the browser. The link opens the authenticated [live inbox](https://saat-agent-messenger.kangsotheara.workers.dev/live#inbox) service on a separate origin. Only the paired test profile can create a live lead.
 
 On 15 December 2026 (Cambodia time), a real incoming text reached the inbox without a refresh, created one New lead and retained its unread count after reload. The paired Messenger account received the agent's text and an eight-second playable audio attachment. Incoming Messenger voice still needs a live acceptance test. The Meta app remains unpublished.
 

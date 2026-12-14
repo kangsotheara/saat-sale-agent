@@ -197,7 +197,11 @@ export function Connection({ status, update, alert }) {
     </>
   );
 }
-export function Live() {
+const pagesOrigin = "https://kangsotheara.github.io";
+const returnToDemo = () => window.parent.postMessage("saat:demo", pagesOrigin);
+
+export function Live({ embedded = false }) {
+  const popup = useRef(null);
   const [status, update] = useState(null),
     [rows, setRows] = useState([]),
     [path, navigate] = useState(route),
@@ -206,11 +210,17 @@ export function Live() {
     [lang, language] = useState("en");
   const epoch = useRef(0),
     [page, id = "", part = ""] = path.split("/");
-  const signed = !!status;
+  const approving = !embedded && page === "approve-inbox";
+  const signed = !!status && !approving;
   const go = (where) => (location.hash = where);
   const [busy, wait] = useState(false);
   async function load() {
     const n = ++epoch.current;
+    if (!embedded && route() === "approve-inbox") {
+      const info = await api(statusPath + "status");
+      if (epoch.current === n) update(info);
+      return;
+    }
     const [info, list] = await Promise.all([
       api(statusPath + "status"),
       api("/api/conversations"),
@@ -236,6 +246,40 @@ export function Live() {
     }
   }
   const refresh = () => load().catch((e) => alert(e.message));
+  useEffect(() => {
+    if (!embedded) return;
+    window.parent.postMessage("saat:ready", pagesOrigin);
+    async function redeem(event) {
+      if (!popup.current || event.origin !== location.origin ||
+          event.source !== popup.current || event.data?.type !== "saat:approved") return;
+      popup.current = null;
+      alert("");
+      wait(true);
+      try {
+        await api("/api/inbox/redeem", { ticket: event.data.ticket });
+        await load();
+      } catch {
+        alert("Unable to start the private session. Retry or use the separate inbox.");
+      } finally {
+        wait(false);
+      }
+    }
+    window.addEventListener("message", redeem);
+    return () => window.removeEventListener("message", redeem);
+  }, [embedded]);
+  async function approve() {
+    if (!window.opener || window.opener.closed) return alert("Reopen from the GitHub Pages inbox.");
+    wait(true);
+    try {
+      const { ticket } = await api("/api/inbox/grant", {});
+      window.opener.postMessage({ type: "saat:approved", ticket }, location.origin);
+      window.close();
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      wait(false);
+    }
+  }
   useEffect(() => {
     const reset = () => {
       epoch.current++;
@@ -304,6 +348,32 @@ export function Live() {
       {error} ×
     </button>
   );
+  if ((embedded && !status) || (approving && status)) {
+    return <div className="app privateApp">
+      <main className="liveLogin">
+        <img src="/logo.png" alt="SAAT" />
+        <h1>Live Messenger</h1>
+        <div className="card stack">
+          <div className="inline"><LockKeyhole size={19}/><b>Saat Industries</b></div>
+          {approving ? <>
+            <p>Open your paired test inbox inside kangsotheara.github.io/saat-sale-agent on this browser? You can read messages and send replies until your current session expires.</p>
+            <button type="button" className="btn" disabled={busy} onClick={approve}>Allow live inbox</button>
+            <button type="button" className="btn soft" onClick={() => window.close()}>Cancel</button>
+          </> : <>
+            <p>Sign in through SAAT to read and reply here. Only your paired Messenger account is connected.</p>
+            <button type="button" className="btn" disabled={busy} onClick={() => {
+              alert("");
+              popup.current = window.open("/live#approve-inbox", "_blank", "popup,width=500,height=720");
+              if (!popup.current) alert("Allow pop-ups to sign in or open the inbox separately.");
+            }}>{busy ? "Connecting…" : "Continue with SAAT"}</button>
+            <a href="/live#inbox" target="_blank" rel="noopener noreferrer">Open private inbox separately ↗</a>
+            <button type="button" className="btn soft" onClick={returnToDemo}>Back to demo</button>
+          </>}
+          {error && !error.includes("Sign in to") && warning}
+        </div>
+      </main>
+    </div>;
+  }
   if (!status)
     return (
       <div className="app privateApp">
@@ -481,7 +551,10 @@ export function Live() {
               onClick={async () => {
                 try {
                   await api("/api/logout", {});
-                  location.replace("/live");
+                  if (embedded) {
+                    window.dispatchEvent(new Event("signed-out"));
+                    returnToDemo();
+                  } else location.replace("/live");
                 } catch (e) {
                   alert(e.message);
                 }
@@ -509,7 +582,10 @@ export function Live() {
           {warning}
           <main key={path + lang}>
             {page === "tools" ? (
-              <Connection {...{ status, update, alert }} />
+              <>
+                {embedded && <button className="btn soft" onClick={returnToDemo}>Switch to demo</button>}
+                <Connection {...{ status, update, alert }} />
+              </>
             ) : chat ? (
               <Thread />
             ) : sales ? (

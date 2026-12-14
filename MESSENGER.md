@@ -6,7 +6,7 @@ The dedicated app 1811359566592745 is unpublished. Its Messenger use case is for
 
 ## Data flow
 
-React mounts the private workspace only at `/live`. It skips the demo store and uses the existing Inbox, recorder, waveform player, sales forms and quote calculations. The deployed Worker only serves the private application and its assets. The public demo has no credentials or live session. Its localStorage and IndexedDB stay on their own origin.
+React mounts the private workspace at `/live` and inside the restricted Worker frame at `/inbox-frame`. It skips the demo store and uses the existing Inbox, recorder, waveform player, sales forms and quote calculations. The deployed Worker only serves the private application and its assets. The public demo has no credentials or API access. Its localStorage and IndexedDB stay on their own origin.
 
 The shared TypeScript API accepts Fetch requests. Raw webhook bodies require an HMAC-SHA256 signature before parsing. Only Page events from the configured Page and paired PSID enter storage. Echoes and other senders are discarded. No history endpoint is called. The identity is Page plus PSID, never a name or phone number. The first message creates a New lead. The pairing message is discarded. The same conversation reopens on subsequent messages without changing assignment or erasing the last sales outcome.
 
@@ -14,12 +14,19 @@ The database keeps one versioned JSON record per test scope (app, Page, agent, m
 
 Messages are manual RESPONSE sends with a conservative 24-hour cutoff and one minute of clock margin. No promotional sends, tags, automated replies, broadcast API, alternate recipient field, background customer sync or routing changes. A failed connection check blocks sending. The Page access token grants pages_messaging and public_profile. The Page subscriptions were also verified in Meta's Page dashboard. App subscription checks use the app token. If pages_manage_metadata is unavailable the Page subscription check is manual. Only a signed event verifies actual receipt. Optional names and pictures depend on Meta granting access. The Page name can fall back to the administrator-confirmed name for this exact ID.
 
+## GitHub Pages inbox
+
+[Inbox](https://kangsotheara.github.io/saat-sale-agent/#inbox) starts in demo mode. Choosing Live Messenger opens a cross-origin frame served by the private Worker. Pages stores only a mode preference for this feature. The frame checks the referring project path and direct parent. Only the frame document allows the Pages origin as its ancestor. Other documents retain their framing restrictions. No customer data, cookies or approval tickets are passed to the public app.
+
+The sign-in popup uses the first-party session on the Worker. Agent approval issues a single-use ticket, valid for up to 60 seconds. The popup sends it directly to its Worker-origin opener, which checks the sender window and origin. Redemption sets a separate Secure, HttpOnly, partitioned inbox cookie. Its expiry cannot exceed the original session. Replacing the primary session or signing out revokes embedded access. Reconnect and pairing require the primary session. Browsers blocking popups or partitioned cookies can use the standalone inbox. A mode switch alone does not sign out.
+
 ## API
 
 | Method and path | Purpose |
 | --- | --- |
 | GET, POST /webhooks/meta | Verify challenge and receive signed events |
 | POST /api/login, /api/logout | One active 8-hour Secure, HttpOnly, SameSite=Strict session |
+| POST /api/inbox/grant, /api/inbox/redeem | Authorize the embedded inbox and consume a one-use approval |
 | GET /api/events | Authenticated event stream |
 | GET /api/conversations | Lead, unread count and latest message |
 | GET /api/conversations/:id/messages | Chronological history |

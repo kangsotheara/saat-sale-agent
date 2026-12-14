@@ -21,6 +21,8 @@ export type Message = {
 };
 export type State = {
   session?: string;
+  inboxGrant?: { hash: string; until: number; expires: number };
+  inboxSession?: { hash: string; expires: number };
   psid?: string;
   pair?: { digest: string; expires: number };
   lead?: any;
