@@ -120,7 +120,7 @@ export default {
     const { db, obj } = await edgeStore(bindings.DB, scope);
     // This Worker accepts browser-encoded MP3. Facebook inbound audio keeps its original format.
     const handler = api(env, db, obj, async (data) => data);
-    if (url.pathname === "/api/login") {
+    if (url.pathname === "/api/login" || url.pathname === "/api/device/activate") {
       const bucket = Math.floor(Date.now() / 60000);
       await bindings.DB.prepare(
         "CREATE TABLE IF NOT EXISTS login_limits (slot INTEGER PRIMARY KEY, attempts INTEGER)",

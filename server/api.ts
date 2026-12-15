@@ -425,6 +425,30 @@ export function api(
       },
     });
   }
+  const ticketHash = (ticket: string) => sign(env.SESSION_SECRET, bytes("device:" + ticket));
+
+  async function issueSession(framed: boolean, remember: boolean, ticket?: string, migrate?: string) {
+    const seconds = remember ? 30 * 86400 : 8 * 3600;
+    const id = nonce(), expires = Date.now() + seconds * 1000;
+    const mac = await sign(env.SESSION_SECRET,
+      bytes([framed ? "frame:" + env.LIVE_AGENT : env.LIVE_AGENT, id, expires].join(".")));
+    const hash = await digest(id);
+    await db.update(s => {
+      if (migrate) requireThat(!s.deviceMode && equal(s.session || "", migrate), 409);
+      if (ticket) requireThat(s.deviceInvite && s.session && s.deviceInvite.until > Date.now()
+        && equal(ticket, s.deviceInvite.hash), 401, "This link expired or was already used. Request a new link.");
+      s.session = hash;
+      s.deviceMode = remember ? "remember" : "temporary";
+      delete s.deviceInvite;
+      delete s.inboxGrant;
+      delete s.inboxSession;
+    });
+    const res = json({ok:true});
+    res.headers.set("Set-Cookie",
+      (framed ? frameCookie : cookie) + "=" + [id, expires, mac].join(".") +
+      (framed ? framePolicy : "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=") + seconds);
+    return res;
+  }
   async function route(req: Request) {
     const url = new URL(req.url),
       p = url.pathname,
@@ -463,30 +487,44 @@ export function api(
       );
       const framed = body.embedded === true;
       if (framed) requireThat(req.headers.get("sec-fetch-site") === "same-origin", 403);
-      const id = nonce(),
-        expires = Date.now() + 8 * 3600000,
-        mac = await sign(
-          env.SESSION_SECRET,
-          bytes([framed ? "frame:" + env.LIVE_AGENT : env.LIVE_AGENT, id, expires].join(".")),
-        );
-      const hash = await digest(id);
-      await db.update((s) => {
-        s.session = hash;
-        delete s.inboxGrant;
-        delete s.inboxSession;
-      });
-      const res = json({ ok: true });
-      res.headers.set(
-        "Set-Cookie",
-        (framed ? frameCookie : cookie) + "=" + [id, expires, mac].join(".") +
-          (framed ? framePolicy : "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=") + "28800",
-      );
-      return res;
+      return issueSession(framed, framed && body.remember === true);
+    }
+    if (p === "/api/device/activate" && method === "POST") {
+      requireThat(req.headers.get("sec-fetch-site") === "same-origin", 403);
+      const { ticket } = await input(req);
+      requireThat(typeof ticket === "string" && /^[a-f0-9]{64}$/.test(ticket), 400);
+      // The conditional DB write consumes the ticket and replaces the old session together.
+      return issueSession(true, true, await ticketHash(ticket));
     }
     requireThat(await session(req), 401, "Sign in to SAAT Sale Agent");
+    if (method === "POST" && p === "/api/device/invite") {
+      requireThat(await session(req, true), 403);
+      const current = await digest(readCookie(req, cookie).split(".")[0]);
+      const ticket = nonce() + nonce();
+      const hash = await ticketHash(ticket);
+      const until = Date.now() + 5 * 60000;
+      await db.update(s => {
+        requireThat(equal(current, s.session || ""), 401);
+        s.deviceInvite = { hash, until };
+      });
+      return json({ ticket, until });
+    }
+    if (method === "POST" && p === "/api/device/resume") {
+      requireThat(!readCookie(req, cookie) && req.headers.get("sec-fetch-site") === "same-origin", 403);
+      const raw = readCookie(req, frameCookie);
+      const [id] = raw.split(".");
+      const state = (await db.read()).state;
+      // Only migrate existing eight-hour embedded sessions once. Never refresh
+      // the absolute expiry or override an explicit shared-browser choice.
+      if (state.deviceMode || !raw.includes(".") || !equal(await digest(id), state.session || ""))
+        return json({ok:true});
+      return issueSession(true, true, undefined, state.session);
+    }
     if (method === "POST" && p === "/api/logout") {
       await db.update((s) => {
         delete s.session;
+        delete s.deviceMode;
+        delete s.deviceInvite;
         delete s.inboxGrant;
         delete s.inboxSession;
       });

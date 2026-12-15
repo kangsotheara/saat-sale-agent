@@ -6,7 +6,7 @@ The GitHub Pages homepage opens the mobile-first React sales demo for Vietnam, C
 
 ## Sign in to Messenger
 
-Open [Inbox](https://kangsotheara.github.io/saat-sale-agent/#inbox) and enter the agent key if prompted. Open the paired conversation to read messages and send manual replies. Select the customer record in the thread for the real lead. Its data stays separate from the demo pipeline. Tools → Facebook Messenger opens the private connection status. Sign out in Inbox before leaving a shared device. If the browser blocks partitioned cookies, use the [standalone inbox](https://saat-agent-messenger.kangsotheara.workers.dev/live#inbox).
+A remembered browser opens [Inbox](https://kangsotheara.github.io/saat-sale-agent/#inbox) automatically for up to 30 days. For a new private device, sign in to [private Tools](https://saat-agent-messenger.kangsotheara.workers.dev/live#tools), choose **Create sign-in link**, then **Copy private link**. Open it on the intended device within five minutes. This moves the single pilot session to that browser. Anyone who gets the unused link can take over this inbox. Keep it private. For a shared browser, use the key instead and uncheck automatic sign-in. Open the paired conversation to read messages and send manual replies. Select the customer record in the thread for the real lead. Its data stays separate from the demo pipeline. Tools → Facebook Messenger opens the private connection status. Sign out in Inbox before leaving a shared device. If the browser blocks partitioned cookies, use the [standalone inbox](https://saat-agent-messenger.kangsotheara.workers.dev/live#inbox).
 
 [Setup, security, testing and handoff](MESSENGER.md)
 

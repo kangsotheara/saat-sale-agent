@@ -436,3 +436,7 @@ h1,h2{letter-spacing:-.035em}
 .previewPage .online{background:#0a986b}
 html:has(.previewPanel,.previewEmpty){scrollbar-gutter:auto;background:white}
 @media(max-width:420px){.embeddedInbox .liveBar small{display:none}.embeddedInbox .liveBar b{margin-right:auto;font-size:10px}.embeddedInbox .liveBar{gap:6px}}
+
+.liveLogin .rememberDevice{display:flex;align-items:center;gap:10px;cursor:pointer}
+.liveLogin .rememberDevice input{width:19px;height:19px;flex-shrink:0;accent-color:var(--blue);margin:0}
+.liveLogin .rememberDevice small{display:block;font-weight:400;margin-top:2px}

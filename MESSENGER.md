@@ -16,18 +16,25 @@ Messages are manual RESPONSE sends with a conservative 24-hour cutoff and one mi
 
 ## GitHub Pages inbox
 
-The [homepage](https://kangsotheara.github.io/saat-sale-agent/) serves the original dashboard. Its Inbox card embeds a restricted preview. Signed-out visitors see a sign-in link. Signed-in agents see the latest conversation and unread count. Opening the preview resolves the thread inside the Worker. Previewing alone never marks messages read. [Inbox](https://kangsotheara.github.io/saat-sale-agent/#inbox) and [connection status](https://kangsotheara.github.io/saat-sale-agent/#integrations) use the same private service within the existing app navigation.
+The [homepage](https://kangsotheara.github.io/saat-sale-agent/) serves the original dashboard. Its Inbox card embeds a restricted preview. Signed-out visitors see a private access prompt. Signed-in agents see the latest conversation and unread count. Opening the preview resolves the thread inside the Worker. Previewing alone never marks messages read. [Inbox](https://kangsotheara.github.io/saat-sale-agent/#inbox) and [connection status](https://kangsotheara.github.io/saat-sale-agent/#integrations) use the same private service within the existing app navigation.
 
 The surrounding demo keeps its local market, leads, sales figures, schedule, learning progress and quotes. No sample chat or demo contact can select a real recipient. The private frame checks the referring project path and direct parent. Its separate origin keeps the message text, customer details and session out of demo storage.
 
-The private Worker serves the form and validates the key using its own same-origin login endpoint. The outer page accepts only a ready signal and fixed preview navigation actions from its own Worker frame. The eight-hour session uses a signed Secure, HttpOnly cookie scoped to the Worker. Embedded sessions require a partitioned cookie and same-origin requests. Standalone sessions use SameSite=Strict. The signatures are specific to each mode. Signing in again replaces the previous session. Sign-out revokes server access. Reconnect and pairing require a standalone session. Use the [standalone site](https://saat-agent-messenger.kangsotheara.workers.dev/live) if the browser blocks partitioned cookies.
+The private Worker issues a Secure, HttpOnly cookie with a server-checked expiry. Standalone access uses SameSite=Strict and lasts eight hours. Embedded access uses a partitioned cookie and same-origin requests. A personal browser keeps access for 30 days from activation. Shared browsers can opt out at sign-in for eight hours. A signed active embedded session from the previous release migrates once on first load. Later visits never extend the deadline. Signing out or replacing the session revokes it and any outstanding link.
+
+The standalone administrator can create a private single-use link under Tools. Only the latest link works for five minutes. A URL fragment carries a random ticket, never the agent key. The top-level Pages client clears the fragment before mounting and hands the ticket only to its own Worker frame at the expected origin. The Worker verifies the sender, checks cookie support and redeems the ticket in one conditional database update. Storage holds only a keyed digest. Redemption transfers the sole session to the new browser and cannot grant standalone admin rights. Treat the unused link like a password. Do not publish, log or paste it into chat. Replacing it or signing out invalidates it. If the browser blocks partitioned cookies use the standalone site.
+
+Deploy the updated Pages build and the private Worker together. Until the Worker is deployed the previous eight-hour sign-in flow remains active.
 
 ## API
 
 | Method and path | Purpose |
 | --- | --- |
 | GET, POST /webhooks/meta | Verify challenge and receive signed events |
-| POST /api/login, /api/logout | One active eight-hour session, standalone or embedded |
+| POST /api/login, /api/logout | One active session, standalone or embedded |
+| POST /api/device/invite | Standalone administrator creates a one-use private link |
+| POST /api/device/activate | Consume the link and open the embedded inbox |
+| POST /api/device/resume | Restore a signed browser session or migrate an active older session once |
 | GET /api/events | Authenticated event stream |
 | GET /api/conversations | Lead, unread count and latest message |
 | GET /api/conversations/:id/messages | Chronological history |

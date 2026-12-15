@@ -64,9 +64,26 @@ async function encode(blob) {
     await ctx.close();
   }
 }
-export function Connection({ status, update, alert }) {
+export function Connection({ status, update, alert, embedded }) {
   const [code, pair] = useState(""),
     [busy, set] = useState(false);
+  const [invite, setInvite] = useState("");
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!invite) return;
+    const timer = setTimeout(() => setInvite(""), 5 * 60000);
+    return () => clearTimeout(timer);
+  }, [invite]);
+  async function createLink() {
+    set(true);
+    setCopied(false);
+    setInvite("");
+    try {
+      const { ticket } = await api("/api/device/invite", {});
+      setInvite(pagesOrigin + "/saat-sale-agent/?link=1#activate/" + ticket);
+    } catch (e) { alert(e.message); }
+    finally { set(false); }
+  }
   async function action(path) {
     set(true);
     try {
@@ -82,6 +99,16 @@ export function Connection({ status, update, alert }) {
   return (
     <>
       <Section title="Integrations" />
+      {!embedded && <section className="card stack">
+        <h2>Sign in on another device</h2>
+        <p>Open a private link on your own phone or computer to use Messenger in SAAT Agent for 30 days. Opening it signs this device out.</p>
+        <small>Use once within 5 minutes. Anyone with the link can read and reply as Saat Industries. Keep it private.</small>
+        <Button disabled={busy} onClick={createLink}>{invite ? "Replace link" : "Create sign-in link"}</Button>
+        {invite && <Button kind="soft" onClick={async () => {
+          try { await navigator.clipboard.writeText(invite); setCopied(true); }
+          catch { alert("Enable clipboard access and try again."); }
+        }}>{copied ? "Copied" : "Copy private link"}</Button>}
+      </section>}
       <div className="card stack">
         <div className="inline">
           {status.picture ? (
@@ -228,6 +255,7 @@ export function MessengerPreview({ checking, status, row, online, error }) {
 
 export function Live({ embedded = false }) {
   const [checking, setChecking] = useState(true);
+  const [useKey, showKey] = useState(!embedded);
   const [status, update] = useState(null),
     [rows, setRows] = useState([]),
     [path, navigate] = useState(route),
@@ -272,10 +300,7 @@ export function Live({ embedded = false }) {
     }
   }
   const refresh = () => load().catch((e) => alert(e.message));
-  useEffect(() => {
-    if (!embedded) return;
-    window.parent.postMessage("saat:ready", pagesOrigin);
-  }, [embedded]);
+
   useEffect(() => {
     const reset = () => {
       epoch.current++;
@@ -295,8 +320,51 @@ export function Live({ embedded = false }) {
     window.addEventListener("signed-out", reset);
     window.addEventListener("hashchange", change);
     window.addEventListener("pageshow", restore);
-    refresh().finally(() => setChecking(false));
+    let alive = true;
+    let timeout;
+    async function start(ticket) {
+      try {
+        if (ticket) {
+          history.replaceState(null, "", "#inbox");
+          navigate("inbox");
+          // Do not consume a single-use link if this frame cannot keep its session.
+          document.cookie = "__Host-saat-probe=1; Path=/; Secure; SameSite=None; Partitioned; Max-Age=20";
+          if (!document.cookie.split(/; */).includes("__Host-saat-probe=1"))
+            throw Error("This browser blocks embedded sign-in. Use the secure inbox or another browser.");
+          document.cookie = "__Host-saat-probe=; Path=/; Secure; SameSite=None; Partitioned; Max-Age=0";
+          await api("/api/device/activate", { ticket });
+        } else if (embedded) {
+          await api("/api/device/resume", {});
+        }
+        if (alive) await load();
+      } catch (e) {
+        if (alive) alert(ticket && e.message.startsWith("Sign in to")
+          ? "This browser blocked the session. Open the secure inbox below."
+          : e.message);
+      } finally {
+        if (alive) setChecking(false);
+      }
+    }
+    function activate(event) {
+      if (event.origin !== pagesOrigin || event.source !== window.parent ||
+          event.data?.type !== "saat:activate" || !/^[a-f0-9]{64}$/.test(event.data.ticket)) return;
+      window.removeEventListener("message", activate);
+      clearTimeout(timeout);
+      void start(event.data.ticket);
+    }
+    if (embedded && route() === "activate") {
+      window.addEventListener("message", activate);
+      timeout = setTimeout(() => {
+        window.removeEventListener("message", activate);
+        setChecking(false);
+        alert("Open your private link again.");
+      }, 10000);
+    } else void start();
+    if (embedded) window.parent.postMessage("saat:ready", pagesOrigin);
     return () => {
+      alive = false;
+      window.removeEventListener("message", activate);
+      clearTimeout(timeout);
       window.removeEventListener("signed-out", reset);
       window.removeEventListener("hashchange", change);
       window.removeEventListener("pageshow", restore);
@@ -322,6 +390,7 @@ export function Live({ embedded = false }) {
   }, [signed]);
   async function login(e) {
     e.preventDefault();
+    if (!useKey) return;
     wait(true);
     alert("");
     const form = e.currentTarget;
@@ -329,6 +398,7 @@ export function Live({ embedded = false }) {
     try {
       await api("/api/login", {
         key: new FormData(form).get("key"),
+        remember: embedded && new FormData(form).has("remember"),
         embedded,
       });
       accepted = true;
@@ -369,16 +439,27 @@ export function Live({ embedded = false }) {
                 <ChannelIcon channel="Messenger" />
                 <div><h2>Saat Industries</h2><small>Facebook Messenger</small></div>
               </div>
-              <label>
+              {!useKey && <>
+                <strong>Open your private sign-in link on this device</strong>
+                <small>SAAT Agent will open Messenger automatically for 30 days. Use your own device.</small>
+                <button className="btn soft" type="button" onClick={() => showKey(true)}>Use an agent key instead</button>
+              </>}
+              {useKey && <><label>
                 Agent sign-in key
                 <input required name="key" type="password" placeholder="Enter your key"
                   autoComplete="current-password" autoCapitalize="none" spellCheck={false} />
               </label>
-              {error && !error.startsWith("Sign in to") &&
-                <p role="alert" className="red">{error}</p>}
+              {embedded && <label className="rememberDevice">
+                <input name="remember" type="checkbox" defaultChecked />
+                <span>Sign in automatically for 30 days<small>Only on a private device</small></span>
+              </label>}
+
               <button className="btn" disabled={busy} type="submit">
                 {busy ? "Signing in…" : "Sign in"} <ArrowRight size={18} />
               </button>
+              </>}
+              {error && !error.startsWith("Sign in to") &&
+                <p role="alert" className="red">{error}</p>}
               <small className="loginNote"><LockKeyhole size={14} />Private access · Paired test account only</small>
             </form>
           )}
@@ -563,7 +644,7 @@ export function Live({ embedded = false }) {
           {warning}
           <main key={path + lang}>
             {page === "tools" ? (
-              <Connection {...{ status, update, alert }} />
+              <Connection {...{ status, update, alert, embedded }} />
             ) : chat ? (
               <Thread />
             ) : sales ? (

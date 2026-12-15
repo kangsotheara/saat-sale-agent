@@ -454,3 +454,76 @@ test("A replacement login revokes the previous Pages session and retired approva
   assert.equal((await f.request("/api/conversations",undefined,frame)).status,401);
   for(const p of ["grant","redeem"]) assert.equal((await f.request("/api/inbox/"+p,{})).status,404);
 });
+
+const device = res => ({ ...same, cookie: res.headers.get("set-cookie").split(";")[0] });
+const activate = (f,ticket,headers=same) => f.request("/api/device/activate",{ticket},headers);
+const issue = async f => (await (await f.request("/api/device/invite",{})).json()).ticket;
+const resume = (f,headers) => f.request("/api/device/resume",{},headers);
+
+test("A private one-use link opens the Pages inbox without the key and revokes the old login", async t => {
+  const f = await fixture(t);
+  assert.equal((await f.request("/api/device/invite",{})).status,401);
+  assert.equal((await resume(f,same)).status,401);
+  await f.login();
+  const ticket = await issue(f);
+  assert.match(ticket,/^[a-f0-9]{64}$/);
+  assert.ok(!JSON.stringify(await f.state()).includes(ticket));
+  assert.equal((await activate(f,ticket,{...same,origin:"https://example.org"})).status,403);
+  assert.equal((await activate(f,ticket,{...same,"sec-fetch-site":"cross-site"})).status,403);
+  assert.equal((await activate(f,secret())).status,401);
+  assert.equal((await activate(f,"")).status,400);
+  const results = await Promise.all([activate(f,ticket),activate(f,ticket)]);
+  assert.deepEqual(results.map(r=>r.status).sort(),[200,401]);
+  const res = results.find(r=>r.status===200);
+  assert.match(res.headers.get("set-cookie"),/^__Host-saat-inbox=.*HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=2592000$/);
+  assert.equal((await f.request("/api/conversations")).status,401);
+  const browser = device(res);
+  assert.equal((await f.request("/api/device/invite",{},browser)).status,403);
+  assert.equal((await activate(f,ticket)).status,401);
+  await f.restart();
+  assert.equal((await resume(f,browser)).status,200);
+  assert.equal((await f.request("/api/conversations",undefined,browser)).status,200);
+  assert.equal((await f.request("/api/logout",{},browser)).status,200);
+  assert.equal((await resume(f,browser)).status,401);
+  assert.equal((await activate(f,ticket)).status,401);
+  assert.equal(f.sent.length,0);
+});
+
+test("Replacement, expiry and logout invalidate unused links",async t=>{
+  const f = await fixture(t);
+  await f.login();
+  const first = await issue(f), second = await issue(f);
+  assert.equal((await activate(f,first)).status,401);
+  await f.update(s=>s.deviceInvite.until = Date.now() - 1);
+  assert.equal((await activate(f,second)).status,401);
+  const last = await issue(f);
+  await f.request("/api/logout",{});
+  assert.equal((await activate(f,last)).status,401);
+});
+
+test("Remembered access expires after 30 days, shared browsers stay temporary",async t=>{
+  const f = await fixture(t);
+  const short = await f.request("/api/login",{...inboxKey,remember:false},same);
+  assert.match(short.headers.get("set-cookie"),/Max-Age=28800$/);
+  assert.equal((await resume(f,device(short))).headers.get("set-cookie"),null);
+  const remembered = await f.request("/api/login",{...inboxKey,remember:true},same);
+  assert.match(remembered.headers.get("set-cookie"),/Max-Age=2592000$/);
+  const browser = device(remembered);
+  t.mock.timers.enable({apis:["Date"],now:Date.now()});
+  t.mock.timers.tick(29*86400000);
+  const valid = await resume(f,browser);
+  assert.equal(valid.status,200);
+  assert.equal(valid.headers.get("set-cookie"),null);
+  t.mock.timers.tick(2*86400000);
+  assert.equal((await resume(f,browser)).status,401);
+});
+
+test("An existing authenticated Pages browser upgrades only once", async t=>{
+  const f = await fixture(t);
+  const old = device(await f.request("/api/login",inboxKey,same));
+  await f.update(s=>{delete s.deviceMode});
+  const next = await resume(f,old);
+  assert.match(next.headers.get("set-cookie"),/Max-Age=2592000$/);
+  assert.equal((await resume(f,old)).status,401);
+  assert.equal((await resume(f,device(next))).headers.get("set-cookie"),null);
+});

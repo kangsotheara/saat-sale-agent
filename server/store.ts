@@ -21,6 +21,8 @@ export type Message = {
 };
 export type State = {
   session?: string;
+  deviceMode?: "remember" | "temporary";
+  deviceInvite?: { hash: string; until: number };
   inboxGrant?: { hash: string; until: number; expires: number };
   inboxSession?: { hash: string; expires: number };
   psid?: string;
