@@ -45,7 +45,7 @@
   --line:#e3e9f3;
   --pad:clamp(13px,4.1vw,20px);
   font:
-    15px/1.45 DM,
+    100%/1.45 DM,
     Khmer,
     Lao,
     system-ui,
@@ -888,12 +888,6 @@ input[type=checkbox] {
   .greeting .btn {
     font-size: 13px;
     padding: 8px 10px;
-  }
-}
-@media (max-height: 500px) {
-  .composer .meta,
-  .composer .controls:has(.textBtn) {
-    display: none;
   }
 }
 @media print {
